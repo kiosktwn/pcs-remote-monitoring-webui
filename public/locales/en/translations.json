@@ -131,7 +131,9 @@
       "map": {
         "header": "Device locations",
         "runtimeError": "An error occurred while rendering the map",
-        "notSupportedError": "Azure maps is not supported in your region"
+        "notConfiguredError": "Google Maps API key is not configured",
+        "loadError": "An error occurred while loading Google Maps",
+        "authError": "Google Maps authentication failed. Check the API key and enable the Maps JavaScript API."
       },
       "overview": {
         "header": "Device statistics",

@@ -44,6 +44,16 @@ $zoomBtnFont: 20px;
     .popup-type { font-weight: bold; }
   }
 
+  .map-marker {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+
   #map { flex-grow: 1 }
 
   @include themify($themes) {
@@ -58,6 +68,12 @@ $zoomBtnFont: 20px;
       &.nominal { border-color: themed('colorGridSelectedRowBorder'); }
       &.warning { border-color: themed('colorWarning'); }
       &.alert { border-color: themed('colorAlert'); }
+    }
+
+    .map-marker {
+      &.nominal { background-color: themed('colorGridSelectedRowBorder'); }
+      &.warning { background-color: themed('colorWarning'); }
+      &.alert { background-color: themed('colorAlert'); }
     }
   }
 }

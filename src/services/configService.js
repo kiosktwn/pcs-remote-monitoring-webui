@@ -44,11 +44,11 @@ export class ConfigService {
       .map(toDeviceGroupFiltersModel);
   }
 
-  /** Returns the azure map key for the account */
-  static getAzureMapKey() {
+  /** Returns the Google Maps API key for the account */
+  static getGoogleMapsKey() {
     return HttpClient.get(`${ENDPOINT}solution-settings/theme`)
       .map(toSolutionSettingThemeModel)
-      .map(response => response.azureMapsKey);
+      .map(response => response.googleMapsKey);
   }
 
   static getLogo() {

@@ -278,9 +278,9 @@ export class Dashboard extends Component {
     const {
       theme,
 
-      azureMapsKey,
-      azureMapsKeyError,
-      azureMapsKeyIsPending,
+      googleMapsKey,
+      googleMapsKeyError,
+      googleMapsKeyIsPending,
 
       devices,
       devicesError,
@@ -377,12 +377,12 @@ export class Dashboard extends Component {
           <Cell className="col-5">
             <PanelErrorBoundary msg={t('dashboard.panels.map.runtimeError')}>
               <MapPanel
-                azureMapsKey={azureMapsKey}
+                googleMapsKey={googleMapsKey}
                 devices={devices}
                 devicesInAlert={devicesInAlert}
-                mapKeyIsPending={azureMapsKeyIsPending}
+                mapKeyIsPending={googleMapsKeyIsPending}
                 isPending={devicesIsPending || analyticsIsPending}
-                error={azureMapsKeyError || devicesError || analyticsError}
+                error={googleMapsKeyError || devicesError || analyticsError}
                 t={t} />
             </PanelErrorBoundary>
           </Cell>

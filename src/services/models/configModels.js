@@ -54,7 +54,7 @@ export const prepareLogoResponse = ({  xhr, response }) => {
 }
 
 export const toSolutionSettingThemeModel = (response = {}) => camelCaseReshape(response, {
-  'azureMapsKey': 'azureMapsKey',
+  'googleMapsKey': 'googleMapsKey',
   'description': 'description',
   'name': 'name'
 });

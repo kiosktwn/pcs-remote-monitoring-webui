@@ -3,9 +3,9 @@
 import { connect } from 'react-redux';
 import { translate } from 'react-i18next';
 import {
-  getAzureMapsKey,
-  getAzureMapsKeyError,
-  getAzureMapsKeyPendingStatus,
+  getGoogleMapsKey,
+  getGoogleMapsKeyError,
+  getGoogleMapsKeyPendingStatus,
   getDeviceGroupError,
   getTheme
 } from 'store/reducers/appReducer';
@@ -25,9 +25,9 @@ import {
 import { Dashboard } from './dashboard';
 
 const mapStateToProps = state => ({
-  azureMapsKey: getAzureMapsKey(state),
-  azureMapsKeyError: getAzureMapsKeyError(state),
-  azureMapsKeyIsPending: getAzureMapsKeyPendingStatus(state),
+  googleMapsKey: getGoogleMapsKey(state),
+  googleMapsKeyError: getGoogleMapsKeyError(state),
+  googleMapsKeyIsPending: getGoogleMapsKeyPendingStatus(state),
   deviceGroupError: getDeviceGroupError(state),
   deviceLastUpdated: getDevicesLastUpdated(state),
   devices: getDeviceEntities(state),
