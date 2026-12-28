@@ -317,7 +317,7 @@ $select-padding-horizontal: 8px;
     top: 100%;
     z-index: $select-menu-zindex;
     -webkit-overflow-scrolling: touch;
-    @include rem-fallback(width, calc(100%));
+    width: 100%;
     @include rem-fallback(margin-top, -1px);
     @include rem-fallback(max-height, $select-menu-max-height);
     @include rem-font-size($selectFontSize);
