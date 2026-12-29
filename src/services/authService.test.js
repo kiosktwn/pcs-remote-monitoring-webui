@@ -1,5 +1,6 @@
 // Copyright (c) Microsoft. All rights reserved.
 
+import { vi } from 'vitest';
 import {
   AuthService,
   AUTH_STORAGE_KEYS,
@@ -51,9 +52,9 @@ function createFakeWindow() {
     hash: '',
     href: 'https://portal.example.com/dashboard'
   };
-  location.assign = jest.fn(url => { location.href = url; });
+  location.assign = vi.fn(url => { location.href = url; });
   const history = {
-    replaceState: jest.fn((state, title, url) => {
+    replaceState: vi.fn((state, title, url) => {
       const value = String(url || '/');
       const queryIndex = value.indexOf('?');
       location.pathname = queryIndex === -1 ? value : value.substring(0, queryIndex);
@@ -72,7 +73,7 @@ function createFakeWindow() {
       return bytes;
     },
     subtle: {
-      digest: jest.fn(() => Promise.resolve(new Uint8Array([0x12, 0x34]).buffer))
+      digest: vi.fn(() => Promise.resolve(new Uint8Array([0x12, 0x34]).buffer))
     }
   };
   return {
@@ -81,7 +82,7 @@ function createFakeWindow() {
     localStorage,
     sessionStorage,
     crypto,
-    fetch: jest.fn(),
+    fetch: vi.fn(),
     document: createFakeDocument(),
     atob: value => atob(value)
   };
@@ -275,7 +276,7 @@ describe('Cognito auth service', () => {
 
       const idToken = makeIdToken({ nonce: query.nonce });
       const accessToken = makeAccessToken();
-      win.fetch = jest.fn(() => Promise.resolve({
+      win.fetch = vi.fn(() => Promise.resolve({
         ok: true,
         status: 200,
         json: () => Promise.resolve({
@@ -333,7 +334,7 @@ describe('Cognito auth service', () => {
     win.sessionStorage.setItem(AUTH_STORAGE_KEYS.nonce, 'expected-nonce');
     win.location.pathname = '/callback';
     win.location.search = '?code=code-123&state=wrong-state';
-    win.fetch = jest.fn();
+    win.fetch = vi.fn();
 
     return AuthService.handleAuthCallback().then(() => {
       throw new Error('Expected callback rejection');
@@ -355,7 +356,7 @@ describe('Cognito auth service', () => {
     win.location.pathname = '/callback';
     win.location.search = '?code=code-123&state=state-1';
     const idToken = makeIdToken({ nonce: 'different-nonce' });
-    win.fetch = jest.fn(() => Promise.resolve({
+    win.fetch = vi.fn(() => Promise.resolve({
       ok: true,
       status: 200,
       json: () => Promise.resolve({
@@ -384,7 +385,7 @@ describe('Cognito auth service', () => {
     win.sessionStorage.setItem(AUTH_STORAGE_KEYS.pkceVerifier, 'verifier-value');
     win.location.pathname = '/callback';
     win.location.search = '?code=code-123&state=state-1';
-    win.fetch = jest.fn();
+    win.fetch = vi.fn();
 
     return AuthService.handleAuthCallback().then(() => {
       throw new Error('Expected callback rejection');
@@ -446,7 +447,7 @@ describe('Cognito auth service', () => {
           expires_in: 3600
         };
         if (entry.idToken !== undefined) payload.id_token = entry.idToken;
-        win.fetch = jest.fn(() => Promise.resolve({
+        win.fetch = vi.fn(() => Promise.resolve({
           ok: true,
           status: 200,
           json: () => Promise.resolve(payload)
@@ -469,7 +470,7 @@ describe('Cognito auth service', () => {
     win.sessionStorage.setItem(AUTH_STORAGE_KEYS.state, 'state-1');
     win.location.pathname = '/callback';
     win.location.search = '?error=access_denied&error_description=User%20cancelled';
-    win.fetch = jest.fn();
+    win.fetch = vi.fn();
 
     return AuthService.handleAuthCallback().then(() => {
       throw new Error('Expected callback rejection');
@@ -486,7 +487,7 @@ describe('Cognito auth service', () => {
     setCognitoConfig();
     win.location.pathname = '/callback';
     win.location.search = '?error=access_denied&error_description=%3Cscript%3Ebad%3C%2Fscript%3E';
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     return AuthService.onLoad(() => {
       throw new Error('App should not mount after an auth error');
@@ -544,7 +545,7 @@ describe('Cognito auth service', () => {
 
     let resolveFetch;
     const fetchPromise = new Promise(resolve => { resolveFetch = resolve; });
-    win.fetch = jest.fn(() => fetchPromise);
+    win.fetch = vi.fn(() => fetchPromise);
 
     const first = new Promise(resolve => {
       AuthService.getIdToken(token => resolve(token));
@@ -588,7 +589,7 @@ describe('Cognito auth service', () => {
     AuthService.initialize();
     win.localStorage.setItem(AUTH_STORAGE_KEYS.idToken, makeIdToken());
     win.localStorage.setItem(AUTH_STORAGE_KEYS.refreshToken, 'refresh-secret-value');
-    win.fetch = jest.fn(() => Promise.resolve({
+    win.fetch = vi.fn(() => Promise.resolve({
       ok: false,
       status: 400,
       json: () => Promise.resolve({
@@ -614,7 +615,7 @@ describe('Cognito auth service', () => {
     win.localStorage.setItem(AUTH_STORAGE_KEYS.idToken, makeIdToken());
     win.localStorage.setItem(AUTH_STORAGE_KEYS.accessToken, makeAccessToken());
     win.localStorage.setItem(AUTH_STORAGE_KEYS.refreshToken, 'refresh-1');
-    win.fetch = jest.fn(() => Promise.resolve({
+    win.fetch = vi.fn(() => Promise.resolve({
       ok: true,
       status: 200,
       json: () => Promise.resolve({
@@ -652,7 +653,7 @@ describe('Cognito auth service', () => {
         win.localStorage.setItem(AUTH_STORAGE_KEYS.idToken, makeIdToken());
         win.localStorage.setItem(AUTH_STORAGE_KEYS.accessToken, makeAccessToken());
         win.localStorage.setItem(AUTH_STORAGE_KEYS.refreshToken, 'refresh-1');
-        win.fetch = jest.fn(() => Promise.resolve({
+        win.fetch = vi.fn(() => Promise.resolve({
           ok: true,
           status: 200,
           json: () => Promise.resolve({

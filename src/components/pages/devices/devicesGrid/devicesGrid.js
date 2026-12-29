@@ -28,7 +28,6 @@ export class DevicesGrid extends Component {
     // Default device grid columns
     this.columnDefs = [
       { ...deviceColumnDefs.id, ...checkboxParams },
-      deviceColumnDefs.isSimulated,
       deviceColumnDefs.deviceType,
       deviceColumnDefs.firmware,
       deviceColumnDefs.telemetry,

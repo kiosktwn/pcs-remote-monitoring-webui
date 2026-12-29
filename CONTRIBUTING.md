@@ -34,7 +34,7 @@ Any significant change should almost always be accompanied by tests. Look at
 the existing tests to see the testing approach and style used.
 
 ## Code style
-All contributions should follow our published [code guidelines](https://github.com/Azure/pcs-remote-monitoring-webui/wiki/Code-Guide). Please read it before making any submissions.
+Follow the style and structure of the existing source and tests, and keep changes focused on the issue being addressed.
 
 ## Git setup for contributing to the solution
 

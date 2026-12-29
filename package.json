@@ -1,4 +1,6 @@
 {
+  "name": "rms-poc-portal-webui",
+  "version": "1.0.0",
   "copyright": "Copyright (c) Microsoft. All rights reserved.",
   "license": "MIT",
   "private": true,
@@ -13,6 +15,7 @@
     "immutability-helper": "2.5.1",
     "moment": "2.22.1",
     "normalizr": "3.2.4",
+    "prop-types": "15.8.1",
     "query-string": "5.1.0",
     "react": "16.0.0",
     "react-dom": "16.0.0",
@@ -20,32 +23,29 @@
     "react-i18next": "7.3.1",
     "react-redux": "5.0.6",
     "react-router-dom": "4.2.2",
-    "react-scripts": "1.0.17",
     "react-select": "1.0.0-rc.10",
     "react-svg": "2.1.22",
     "redux": "3.7.2",
     "redux-observable": "0.17.0",
     "reselect": "3.0.1",
     "rxjs": "5.5.2",
-    "tsiclient": "1.1.4"
+    "tsiclient": "1.1.4",
+    "uuid": "3.4.0"
   },
   "devDependencies": {
+    "@vitejs/plugin-react": "5.2.0",
     "enzyme": "3.2.0",
     "enzyme-adapter-react-16": "1.1.0",
-    "flow-bin": "0.48.0",
-    "mocha-steps": "1.1.0",
-    "node-fetch": "1.7.1",
-    "npm-run-all": "4.0.2",
-    "rxjs-marbles": "2.3.1",
-    "sass": "1.32.13"
+    "jsdom": "26.1.0",
+    "react-test-renderer": "16.0.0",
+    "sass": "1.109.0",
+    "vite": "7.3.8",
+    "vitest": "3.2.7"
   },
   "scripts": {
-    "build-css": "sass --load-path=. --style=expanded --no-source-map src/:src/",
-    "watch-css": "npm run build-css && sass --load-path=. --style=expanded --no-source-map --watch src/:src/",
-    "start-js": "node scripts/react-scripts.js start",
-    "start": "npm-run-all -p watch-css start-js",
-    "build": "npm run build-css && node scripts/react-scripts.js build",
-    "test": "react-scripts test --env=jsdom",
-    "eject": "react-scripts eject"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
   }
 }

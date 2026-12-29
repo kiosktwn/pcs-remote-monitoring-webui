@@ -3,7 +3,7 @@
 *.crt
 *.key
 
-# Create-React-App build output
+# Vite build output
 build/**
 
 # Sass ignore css files

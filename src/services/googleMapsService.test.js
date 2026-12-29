@@ -1,13 +1,17 @@
 // Copyright (c) Microsoft. All rights reserved.
 
+import { vi } from 'vitest';
+
 const SCRIPT_ID = 'google-maps-script';
 
-const loadService = () => require('./googleMapsService');
+const loadService = async () => {
+  vi.resetModules();
+  return import('./googleMapsService');
+};
 
 describe('googleMapsService', () => {
-  beforeEach(() => {
-    jest.resetModules();
-    jest.useFakeTimers();
+  beforeEach(async () => {
+    vi.useFakeTimers();
     delete window.google;
     delete window.gm_authFailure;
     delete window.__pcsGoogleMapsInit;
@@ -18,26 +22,25 @@ describe('googleMapsService', () => {
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
     delete window.google;
     delete window.gm_authFailure;
     delete window.__pcsGoogleMapsInit;
   });
 
-  it('rejects when no API key is supplied', () => {
-    const { loadGoogleMaps } = loadService();
-    return loadGoogleMaps('').then(
-      () => {
-        throw new Error('expected load to fail');
-      },
-      error => {
-        expect(error.message).toContain('API key is required');
-      }
-    );
+  it('rejects when no API key is supplied', async () => {
+    const { loadGoogleMaps } = await loadService();
+    await expect(loadGoogleMaps('')).rejects.toThrow('API key is required');
   });
 
-  it('loads the Maps JavaScript API with an encoded key and resolves once initialized', () => {
-    const { loadGoogleMaps } = loadService();
+  it('rejects whitespace and placeholder API keys', async () => {
+    const { loadGoogleMaps } = await loadService();
+    await expect(loadGoogleMaps('   ')).rejects.toThrow('API key is required');
+    await expect(loadGoogleMaps('not-configured')).rejects.toThrow('API key is required');
+  });
+
+  it('loads the Maps JavaScript API with an encoded key and resolves once initialized', async () => {
+    const { loadGoogleMaps } = await loadService();
     const promise = loadGoogleMaps('key with spaces&more');
     const script = document.getElementById(SCRIPT_ID);
 
@@ -47,13 +50,14 @@ describe('googleMapsService', () => {
     expect(script.src).toContain('libraries=marker');
     expect(script.src).toContain('callback=__pcsGoogleMapsInit');
 
-    window.google = { maps: { Map: jest.fn() } };
+    window.google = { maps: { Map: vi.fn() } };
     window.__pcsGoogleMapsInit();
-    return promise.then(maps => expect(maps).toBe(window.google.maps));
+    const maps = await promise;
+    expect(maps).toBe(window.google.maps);
   });
 
-  it('shares a pending load between concurrent callers', () => {
-    const { loadGoogleMaps } = loadService();
+  it('shares a pending load between concurrent callers', async () => {
+    const { loadGoogleMaps } = await loadService();
     const first = loadGoogleMaps('first-key');
     const second = loadGoogleMaps('second-key');
 
@@ -62,52 +66,39 @@ describe('googleMapsService', () => {
 
     window.google = { maps: {} };
     window.__pcsGoogleMapsInit();
-    return Promise.all([first, second]).then(() =>
-      expect(loadGoogleMaps('third-key')).resolves.toBe(window.google.maps)
-    );
+    await Promise.all([first, second]);
+    await expect(loadGoogleMaps('third-key')).resolves.toBe(window.google.maps);
   });
 
-  it('removes the failed script and allows a retry', () => {
-    const { loadGoogleMaps } = loadService();
+  it('removes the failed script and allows a retry', async () => {
+    const { loadGoogleMaps } = await loadService();
     const first = loadGoogleMaps('bad-key');
     const firstScript = document.getElementById(SCRIPT_ID);
 
     firstScript.onerror();
-    return first
-      .then(() => {
-        throw new Error('expected load to fail');
-      })
-      .catch(error => {
-        expect(error.message).toContain('Failed to load Google Maps');
-        expect(document.getElementById(SCRIPT_ID)).toBeNull();
-
-        const second = loadGoogleMaps('good-key');
-        expect(document.getElementById(SCRIPT_ID)).toBeTruthy();
-        window.google = { maps: {} };
-        window.__pcsGoogleMapsInit();
-        return second;
-      });
-  });
-
-  it('times out and cleans up when the callback never fires', () => {
-    const { loadGoogleMaps } = loadService();
-    const expectation = loadGoogleMaps('slow-key').then(
-      () => {
-        throw new Error('expected load to time out');
-      },
-      error => {
-        expect(error.message).toContain('Timed out loading Google Maps');
-      }
-    );
-
-    jest.runAllTimers();
+    await expect(first).rejects.toThrow('Failed to load Google Maps');
     expect(document.getElementById(SCRIPT_ID)).toBeNull();
-    return expectation;
+
+    const second = loadGoogleMaps('good-key');
+    expect(document.getElementById(SCRIPT_ID)).toBeTruthy();
+    window.google = { maps: {} };
+    window.__pcsGoogleMapsInit();
+    await second;
   });
 
-  it('subscribes to gm_authFailure, supports unsubscribe, and is sticky', () => {
-    const { onGoogleMapsAuthFailure } = loadService();
-    const handler = jest.fn();
+  it('times out and cleans up when the callback never fires', async () => {
+    const { loadGoogleMaps } = await loadService();
+    const expectation = loadGoogleMaps('slow-key');
+    expectation.catch(() => {});
+
+    vi.runAllTimers();
+    expect(document.getElementById(SCRIPT_ID)).toBeNull();
+    await expect(expectation).rejects.toThrow('Timed out loading Google Maps');
+  });
+
+  it('subscribes to gm_authFailure, supports unsubscribe, and is sticky', async () => {
+    const { onGoogleMapsAuthFailure } = await loadService();
+    const handler = vi.fn();
     const unsubscribe = onGoogleMapsAuthFailure(handler);
 
     window.gm_authFailure();
@@ -118,16 +109,16 @@ describe('googleMapsService', () => {
     window.gm_authFailure();
     expect(handler).toHaveBeenCalledTimes(1);
 
-    const lateHandler = jest.fn();
+    const lateHandler = vi.fn();
     onGoogleMapsAuthFailure(lateHandler);
     expect(lateHandler).toHaveBeenCalledTimes(1);
   });
 
-  it('preserves an existing gm_authFailure handler', () => {
-    const previousHandler = jest.fn();
+  it('preserves an existing gm_authFailure handler', async () => {
+    const previousHandler = vi.fn();
     window.gm_authFailure = previousHandler;
-    const { onGoogleMapsAuthFailure } = loadService();
-    onGoogleMapsAuthFailure(jest.fn());
+    const { onGoogleMapsAuthFailure } = await loadService();
+    onGoogleMapsAuthFailure(vi.fn());
 
     window.gm_authFailure();
     expect(previousHandler).toHaveBeenCalledTimes(1);

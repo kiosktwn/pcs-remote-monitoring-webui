@@ -18,7 +18,6 @@
     @include rem-fallback(padding, 12px, 0px);
 
     .device-name { @include rem-fallback(font-size, 18px); }
-    .device-simulated { @include rem-fallback(font-size, 10px); }
     .device-connected { @include rem-fallback(font-size, 14px); }
 
     .device-icon svg {

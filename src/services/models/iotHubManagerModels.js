@@ -140,10 +140,8 @@ export const authenticationTypeOptions = {
 };
 
 export const toNewDeviceRequestModel = ({
-  count,
   deviceId,
   isGenerateId,
-  isSimulated,
   authenticationType,
   isGenerateKeys,
   primaryKey,
@@ -153,7 +151,7 @@ export const toNewDeviceRequestModel = ({
 
   return {
     Id: isGenerateId ? '' : deviceId,
-    IsSimulated: isSimulated,
+    IsSimulated: false,
     Authentication:
       isGenerateKeys
         ? {}

@@ -193,7 +193,6 @@ export class DeviceDetails extends Component {
                   <Cell className="col-3"><DeviceIcon type={device.type} /></Cell>
                   <Cell className="col-7">
                     <div className="device-name">{device.id}</div>
-                    <div className="device-simulated">{device.isSimulated ? t('devices.flyouts.details.simulated') : t('devices.flyouts.details.notSimulated')}</div>
                     <div className="device-connected">{device.connected ? t('devices.flyouts.details.connected') : t('devices.flyouts.details.notConnected')}</div>
                   </Cell>
                 </Row>

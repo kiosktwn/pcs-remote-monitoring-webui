@@ -41,7 +41,6 @@ import RuleDisabledIconPath from 'assets/icons/ruleDisabled.svg';
 import RuleEnabledIconPath from 'assets/icons/ruleEnabled.svg';
 import SettingsIconPath from 'assets/icons/settings.svg';
 import SIMManagementIconPath from 'assets/icons/SIMManagement.svg';
-import SimulatedDeviceIconPath from 'assets/icons/simulatedDevice.svg';
 import TabDashboardIconPath from 'assets/icons/tabDashboard.svg';
 import TabDevicesIconPath from 'assets/icons/tabDevices.svg';
 import TabMaintenanceIconPath from 'assets/icons/tabMaintenance.svg';
@@ -102,7 +101,6 @@ export const svgs = {
   ruleEnabled: RuleEnabledIconPath,
   settings: SettingsIconPath,
   simmanagement: SIMManagementIconPath,
-  simulatedDevice: SimulatedDeviceIconPath,
   trash: TrashIconPath,
   upload: UploadIconPath,
   warning: WarningIconPath,

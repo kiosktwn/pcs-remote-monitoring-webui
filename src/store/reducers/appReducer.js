@@ -2,7 +2,7 @@
 
 import 'rxjs';
 import { Observable } from 'rxjs';
-import { ConfigService, GitHubService } from 'services';
+import { ConfigService } from 'services';
 import { schema, normalize } from 'normalizr';
 import { createSelector } from 'reselect';
 import update from 'immutability-helper';
@@ -31,8 +31,7 @@ export const epics = createEpicScenario({
     epic: () => [
       epics.actions.fetchGoogleMapsKey(),
       epics.actions.fetchDeviceGroups(),
-      epics.actions.fetchLogo(),
-      epics.actions.fetchReleaseInformation()
+      epics.actions.fetchLogo()
     ]
   },
 
@@ -89,15 +88,6 @@ export const epics = createEpicScenario({
       ConfigService.setLogo(fromAction.payload.logo, fromAction.payload.headers)
         .map(toActionCreator(redux.actions.updateLogo, fromAction))
         .catch(handleError(fromAction))
-  },
-
-  /** Get the current release version and release notes link from GitHub */
-  fetchReleaseInformation: {
-    type: 'APP_FETCH_RELEASE_INFO',
-    epic: fromAction =>
-      GitHubService.getReleaseInfo()
-        .map(toActionCreator(redux.actions.getReleaseInformation, fromAction))
-        .catch(handleError(fromAction))
   }
 });
 // ========================= Epics - END
@@ -114,8 +104,7 @@ const initialState = {
   deviceGroupFilters: {},
   activeDeviceGroupId: undefined,
   theme: 'dark',
-  version: undefined,
-  releaseNotesUrl: undefined,
+  version: __APP_VERSION__,
   logo: svgs.contoso,
   name: 'companyName',
   isDefaultLogo: true,
@@ -162,11 +151,6 @@ const logoReducer = (state, { payload, fromAction }) => update(state, {
   ...setPending(fromAction.type, false)
 });
 
-const releaseReducer = (state, { payload }) => update(state, {
-  version: { $set: payload.version },
-  releaseNotesUrl: { $set: payload.releaseNotesUrl }
-});
-
 const setDeviceGroupFlyoutReducer = (state, { payload }) => update(state, {
   deviceGroupFlyoutIsOpen: { $set: !!payload }
 });
@@ -190,7 +174,6 @@ export const redux = createReducerScenario({
   registerError: { type: 'APP_REDUCER_ERROR', reducer: errorReducer },
   isFetching: { multiType: fetchableTypes, reducer: pendingReducer },
   updateLogo: { type: 'APP_UPDATE_LOGO', reducer: logoReducer },
-  getReleaseInformation: { type: 'APP_GET_VERSION', reducer: releaseReducer },
   setDeviceGroupFlyoutStatus: { type: 'APP_SET_DEVICE_GROUP_FLYOUT_STATUS', reducer: setDeviceGroupFlyoutReducer }
 });
 
@@ -228,7 +211,6 @@ export const getActiveDeviceGroupConditions = createSelector(
 export const getLogo = state => getAppReducer(state).logo;
 export const getName = state => getAppReducer(state).name;
 export const isDefaultLogo = state => getAppReducer(state).isDefaultLogo;
-export const getReleaseNotes = state => getAppReducer(state).releaseNotesUrl;
 export const setLogoError = state =>
   getError(getAppReducer(state), epics.actionTypes.updateLogo);
 export const setLogoPendingStatus = state =>

@@ -9,17 +9,14 @@ const getRuntimeApiBaseUrl = () => {
     return '';
   }
 };
-const baseUrl = getRuntimeApiBaseUrl() || process.env.REACT_APP_BASE_SERVICE_URL || '';
+const baseUrl = getRuntimeApiBaseUrl();
 const validExtensions = ['.png', '.jpeg', '.jpg', '.svg'];
 
 const Config = {
   serviceUrls: {
     config: `${baseUrl}/config/v1/`,
     iotHubManager: `${baseUrl}/iothubmanager/v1/`,
-    telemetry: `${baseUrl}/telemetry/v1/`,
-    deviceSimulation: `${baseUrl}/devicesimulation/v1/`,
-    //TODO: Determine if should query java or dotnet
-    gitHubReleases: 'https://api.github.com/repos/Azure/azure-iot-pcs-remote-monitoring-dotnet/releases'
+    telemetry: `${baseUrl}/telemetry/v1/`
   },
   // Constants
   defaultAjaxTimeout: 20000, // 20s
@@ -32,7 +29,6 @@ const Config = {
   gridResizeDebounceTime: 200, // ms
   dashboardRefreshInterval: 15000, // 15 seconds
   telemetryRefreshInterval: 1000, // 1 seconds
-  simulationId: '1',
   validExtensions: validExtensions.join(),
   emptyValue: '--',
   maxTopAlerts: 5,

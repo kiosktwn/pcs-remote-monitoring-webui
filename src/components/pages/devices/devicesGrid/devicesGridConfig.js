@@ -1,7 +1,7 @@
 // Copyright (c) Microsoft. All rights reserved.
 
 import Config from 'app.config';
-import { IsSimulatedRenderer, ConnectionStatusRenderer, TimeRenderer } from 'components/shared/cellRenderers';
+import { ConnectionStatusRenderer, TimeRenderer } from 'components/shared/cellRenderers';
 import { EMPTY_FIELD_VAL, FIRST_COLUMN_CLASS, gridValueFormatters } from 'components/shared/pcsGrid/pcsGridConfig';
 
 const { checkForEmpty } = gridValueFormatters;
@@ -19,11 +19,6 @@ export const deviceColumnDefs = {
     headerName: 'devices.grid.deviceName',
     field: 'id',
     sort: 'asc'
-  },
-  isSimulated: {
-    headerName: 'devices.grid.simulated',
-    field: 'isSimulated',
-    cellRendererFramework: IsSimulatedRenderer
   },
   deviceType: {
     headerName: 'devices.grid.deviceType',
