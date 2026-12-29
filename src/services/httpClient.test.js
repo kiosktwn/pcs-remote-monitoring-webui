@@ -17,3 +17,21 @@ test('ajax request has timeout parameter', () => {
     }
   });
 });
+
+test('authenticated request includes csrf and bearer headers for a resolved ID token', () => {
+  const request = HttpClient.createAjaxRequest({ url }, true, 'id-token');
+  expect(request.headers).toMatchObject({
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+    'Csrf-Token': 'nocheck',
+    'Authorization': 'Bearer id-token'
+  });
+});
+
+test('authenticated request does not send a fake bearer token when auth is disabled', () => {
+  const request = HttpClient.createAjaxRequest({ url }, true, 'client-auth-disabled');
+  expect(request.headers).toMatchObject({
+    'Csrf-Token': 'nocheck'
+  });
+  expect(request.headers['Authorization']).toBeUndefined();
+});

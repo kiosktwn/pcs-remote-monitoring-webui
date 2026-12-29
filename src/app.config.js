@@ -1,5 +1,15 @@
 // Copyright (c) Microsoft. All rights reserved.
-const baseUrl = process.env.REACT_APP_BASE_SERVICE_URL || '';
+const getRuntimeApiBaseUrl = () => {
+  try {
+    const deployment = (typeof global !== 'undefined' && global.DeploymentConfig) ||
+      (typeof window !== 'undefined' && window.DeploymentConfig);
+    const apiBaseUrl = deployment && deployment.cognito && deployment.cognito.apiBaseUrl;
+    return apiBaseUrl ? String(apiBaseUrl).replace(/\/+$/, '') : '';
+  } catch (error) {
+    return '';
+  }
+};
+const baseUrl = getRuntimeApiBaseUrl() || process.env.REACT_APP_BASE_SERVICE_URL || '';
 const validExtensions = ['.png', '.jpeg', '.jpg', '.svg'];
 
 const Config = {
