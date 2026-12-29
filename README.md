@@ -65,9 +65,10 @@ var DeploymentConfig = {
 * `hostedUiDomain` may be the full HTTPS base URL, a domain name, or just the
   Cognito domain prefix (the region is appended when needed).
 * `redirectUri` must be registered on the Cognito app client. The Hosted UI
-  redirects back to `/callback`; the app exchanges the code with PKCE, checks
-  `state` and the ID token `nonce`, stores tokens, cleans the URL, and returns
-  to the page where sign-in started.
+  redirects back to `/callback`; the app exchanges the code with PKCE, validates
+  the ID token (required `token_use: id`, `iss`, `aud`, `sub`, `exp` and the
+  callback `nonce`) alongside `state`, stores tokens, cleans the URL, and
+  returns to the page where sign-in started.
 * `logoutUri` must also be registered as an allowed sign-out URL. Logout clears
   local tokens/session state and redirects through the Hosted UI `/logout`
   endpoint.
@@ -78,10 +79,14 @@ var DeploymentConfig = {
 
 Tokens are stored in `localStorage` under `rms-portal-auth.*` keys (access,
 ID, refresh, expiry) and the short-lived PKCE/state/nonce values are kept in
-`sessionStorage`. Tokens are never logged. Access tokens are sent as
-`Authorization: Bearer` headers by `HttpClient`; requests retry only according
-to the existing retry policy. The application refreshes tokens near expiry
-with the refresh token and clears stored tokens if refresh fails.
+`sessionStorage`. Tokens are never logged. **The Cognito ID token is sent as the
+`Authorization: Bearer` header by `HttpClient`**, because API Gateway and the
+Lambdas validate the ID token's audience; the access token is stored for the
+OAuth token response but is never used for API authorization. Requests retry
+only according to the existing retry policy. The application refreshes tokens
+near expiry with the refresh token and fails closed: a refresh response must
+include a new ID token with valid required claims, otherwise stored tokens are
+cleared and the user is sent to sign in again.
 
 Configure environment variables to run locally
 ==============================================

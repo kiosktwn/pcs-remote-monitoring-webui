@@ -68,9 +68,9 @@ export class HttpClient {
     const requestOptions = { ...options, url };
     const request$ = withAuth
       ? Observable.fromPromise(
-          AuthService.getAccessTokenAsync().catch(() => null)
-        ).map(accessToken =>
-          HttpClient.createAjaxRequest(requestOptions, true, accessToken)
+          AuthService.getIdTokenAsync().catch(() => null)
+        ).map(idToken =>
+          HttpClient.createAjaxRequest(requestOptions, true, idToken)
         )
       : Observable.of(HttpClient.createAjaxRequest(requestOptions, false));
 
@@ -90,16 +90,16 @@ export class HttpClient {
   /**
    * A helper method that adds "application/json" and auth headers if necessary
    */
-  static withHeaders(request, withAuth, accessToken) {
+  static withHeaders(request, withAuth, idToken) {
     const authHeaders = {};
     if (withAuth) {
       authHeaders['Csrf-Token'] = 'nocheck';
-      let token = accessToken;
+      let token = idToken;
       // Preserve the original synchronous callback contract for callers that
       // only pass two arguments (the ajax path passes the resolved token).
       if (arguments.length < 3) {
         let synchronousToken = null;
-        AuthService.getAccessToken(currentToken => {
+        AuthService.getIdToken(currentToken => {
           synchronousToken = currentToken;
         });
         token = synchronousToken;
@@ -121,9 +121,9 @@ export class HttpClient {
   /**
    * A helper method for constructing ajax request objects
    */
-  static createAjaxRequest(options, withAuth, accessToken) {
+  static createAjaxRequest(options, withAuth, idToken) {
     const request = arguments.length >= 3
-      ? HttpClient.withHeaders(options, withAuth, accessToken)
+      ? HttpClient.withHeaders(options, withAuth, idToken)
       : HttpClient.withHeaders(options, withAuth);
     return {
       ...request,

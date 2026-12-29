@@ -417,12 +417,12 @@ export class AuthService {
     return true;
   }
 
-  static _getTokenState() {
-    const token = AuthService._readStorage('local', AUTH_STORAGE_KEYS.accessToken);
+  static _getIdTokenState() {
+    const token = AuthService._readStorage('local', AUTH_STORAGE_KEYS.idToken);
     if (!token) return { token: null, expiresAt: 0 };
-    let expiresAt = parseInt(AuthService._readStorage('local', AUTH_STORAGE_KEYS.expiresAt), 10);
-    if (!expiresAt || isNaN(expiresAt)) expiresAt = decodeTokenExpiry(token);
-    return { token, expiresAt };
+    // API Gateway and the Lambdas validate the Cognito ID token, so its own
+    // expiry claim is authoritative for API authorization.
+    return { token, expiresAt: decodeTokenExpiry(token) };
   }
 
   static _hasRefreshToken() {
@@ -435,16 +435,16 @@ export class AuthService {
     }
 
     const now = Date.now();
-    const tokenState = AuthService._getTokenState();
+    const tokenState = AuthService._getIdTokenState();
     if (tokenState.token && tokenState.expiresAt > now) {
       if (tokenState.expiresAt - now <= EXPIRY_SKEW_MS && AuthService._hasRefreshToken()) {
-        AuthService.refreshAccessToken(false).catch(() => {});
+        AuthService.refreshTokens(false).catch(() => {});
       }
       return Promise.resolve(true);
     }
 
     if (AuthService._hasRefreshToken()) {
-      return AuthService.getAccessTokenAsync()
+      return AuthService.getIdTokenAsync()
         .then(token => token === 'client-auth-disabled' || !!token);
     }
 
@@ -603,33 +603,55 @@ export class AuthService {
     });
   }
 
-  static _validateTokenResponse(data, expectedNonce) {
-    if (!data || !data.access_token) {
-      throw new Error('The authentication token response did not include an access token.');
-    }
-    if (expectedNonce && !data.id_token) {
+  static _validateIdToken(token, options = {}) {
+    if (!token || typeof token !== 'string') {
       throw new Error('The authentication token response did not include an ID token.');
     }
-
-    if (data.id_token) {
-      const idClaims = decodeJwtPayload(data.id_token);
-      if (!idClaims) throw new Error('The authentication token response included an invalid ID token.');
-      if (expectedNonce && idClaims.nonce !== expectedNonce) {
+    const claims = decodeJwtPayload(token);
+    if (!claims || typeof claims !== 'object' || Array.isArray(claims)) {
+      throw new Error('The authentication token response included an invalid ID token.');
+    }
+    if (claims.token_use !== 'id') {
+      throw new Error('The authentication token response included an unexpected token type.');
+    }
+    if (typeof claims.sub !== 'string' || !claims.sub) {
+      throw new Error('The authentication ID token is missing the required subject claim.');
+    }
+    if (typeof claims.iss !== 'string' || !AuthService.config ||
+      claims.iss !== AuthService.config.issuer) {
+      throw new Error('Authentication token issuer mismatch.');
+    }
+    const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+    if (!AuthService.config || audiences.indexOf(AuthService.config.clientId) === -1) {
+      throw new Error('Authentication token audience mismatch.');
+    }
+    const expiresAt = Number(claims.exp);
+    if (claims.exp === undefined || claims.exp === null || !isFinite(expiresAt) ||
+      expiresAt <= 0) {
+      throw new Error('The authentication ID token is missing a valid expiry claim.');
+    }
+    if (expiresAt * 1000 <= Date.now()) {
+      throw new Error('Authentication token has expired.');
+    }
+    if (options.expectedNonce !== undefined && options.expectedNonce !== null) {
+      if (typeof claims.nonce !== 'string' || claims.nonce !== options.expectedNonce) {
         throw new Error('Authentication nonce mismatch. Please sign in again.');
       }
-      if (idClaims.iss && idClaims.iss !== AuthService.config.issuer) {
-        throw new Error('Authentication token issuer mismatch.');
-      }
-      if (idClaims.aud !== undefined) {
-        const audiences = Array.isArray(idClaims.aud) ? idClaims.aud : [idClaims.aud];
-        if (audiences.indexOf(AuthService.config.clientId) === -1) {
-          throw new Error('Authentication token audience mismatch.');
-        }
-      }
-      if (idClaims.exp !== undefined && Number(idClaims.exp) * 1000 <= Date.now()) {
-        throw new Error('Authentication token has expired.');
-      }
     }
+    return claims;
+  }
+
+  static _validateTokenResponse(data, expectedNonce) {
+    if (!data || typeof data !== 'object') {
+      throw new Error('The authentication token response was empty.');
+    }
+    if (!data.id_token) {
+      throw new Error('The authentication token response did not include an ID token.');
+    }
+    if (!data.access_token) {
+      throw new Error('The authentication token response did not include an access token.');
+    }
+    AuthService._validateIdToken(data.id_token, { expectedNonce });
 
     const accessClaims = decodeJwtPayload(data.access_token);
     if (accessClaims) {
@@ -649,25 +671,23 @@ export class AuthService {
   }
 
   static _storeTokenResponse(data, preserveRefresh) {
-    if (!data || !data.access_token) {
-      throw new Error('The authentication token response did not include an access token.');
+    if (!data || !data.id_token || !data.access_token) {
+      throw new Error('The authentication token response is missing required tokens.');
     }
+    const idToken = String(data.id_token);
     const accessToken = String(data.access_token);
-    let expiresAt = 0;
-    if (data.expires_in !== undefined && data.expires_in !== null) {
+    // Expiry is driven by the ID token because that is the token used to call
+    // the API; fall back to expires_in only if the ID token has no exp claim.
+    let expiresAt = decodeTokenExpiry(idToken);
+    if (!expiresAt && data.expires_in !== undefined && data.expires_in !== null) {
       const seconds = Number(data.expires_in);
       if (!isNaN(seconds) && seconds > 0) expiresAt = Date.now() + seconds * 1000;
     }
-    if (!expiresAt) expiresAt = decodeTokenExpiry(accessToken) || Date.now() + DEFAULT_TOKEN_LIFETIME_MS;
+    if (!expiresAt) expiresAt = Date.now() + DEFAULT_TOKEN_LIFETIME_MS;
 
     AuthService._writeStorage('local', AUTH_STORAGE_KEYS.accessToken, accessToken);
+    AuthService._writeStorage('local', AUTH_STORAGE_KEYS.idToken, idToken);
     AuthService._writeStorage('local', AUTH_STORAGE_KEYS.expiresAt, expiresAt);
-
-    if (data.id_token) {
-      AuthService._writeStorage('local', AUTH_STORAGE_KEYS.idToken, String(data.id_token));
-    } else if (!preserveRefresh) {
-      AuthService._removeStorage('local', AUTH_STORAGE_KEYS.idToken);
-    }
 
     if (data.refresh_token) {
       AuthService._writeStorage('local', AUTH_STORAGE_KEYS.refreshToken, String(data.refresh_token));
@@ -716,6 +736,11 @@ export class AuthService {
       AuthService._stripAuthQuery();
       return Promise.reject(new Error('Authentication session expired. Please sign in again.'));
     }
+    if (!expectedNonce) {
+      AuthService.clearRequestState();
+      AuthService._stripAuthQuery();
+      return Promise.reject(new Error('Authentication session expired. Please sign in again.'));
+    }
 
     return AuthService._requestTokens({
       grant_type: 'authorization_code',
@@ -731,13 +756,14 @@ export class AuthService {
       AuthService._replaceLocation(returnTo || '/');
       return data;
     }).catch(error => {
+      AuthService.clearTokens();
       AuthService.clearRequestState();
       AuthService._stripAuthQuery();
       throw error;
     });
   }
 
-  static refreshAccessToken(clearOnFailure = true) {
+  static refreshTokens(clearOnFailure = true) {
     if (AuthService.refreshPromise) return AuthService.refreshPromise;
     const refreshToken = AuthService._readStorage('local', AUTH_STORAGE_KEYS.refreshToken);
     if (!refreshToken) {
@@ -756,11 +782,11 @@ export class AuthService {
       if (version !== AuthService.sessionVersion) {
         throw new Error('Authentication session changed during token refresh.');
       }
-      if (!data || !data.access_token) {
-        throw new Error('The authentication token response did not include an access token.');
-      }
+      // A refresh response must contain a fresh, valid ID token; otherwise
+      // fail closed instead of continuing with an expired or rejected token.
+      AuthService._validateTokenResponse(data, null);
       AuthService._storeTokenResponse(data, true);
-      return String(data.access_token);
+      return String(data.id_token);
     }).catch(error => {
       if (clearOnFailure) {
         AuthService.clearTokens();
@@ -777,17 +803,21 @@ export class AuthService {
     return promise;
   }
 
-  static getAccessTokenAsync() {
+  static refreshAccessToken(clearOnFailure = true) {
+    return AuthService.refreshTokens(clearOnFailure);
+  }
+
+  static getIdTokenAsync() {
     if (AuthService.isDisabled()) return Promise.resolve('client-auth-disabled');
 
-    const tokenState = AuthService._getTokenState();
+    const tokenState = AuthService._getIdTokenState();
     const now = Date.now();
     if (tokenState.token && tokenState.expiresAt - now > EXPIRY_SKEW_MS) {
       return Promise.resolve(tokenState.token);
     }
 
     if (AuthService._hasRefreshToken()) {
-      return AuthService.refreshAccessToken(true)
+      return AuthService.refreshTokens(true)
         .then(token => token)
         .catch(() => {
           AuthService.redirectToLogin();
@@ -803,13 +833,18 @@ export class AuthService {
     return Promise.resolve(null);
   }
 
-  static getAccessToken(callback) {
+  static getAccessTokenAsync() {
+    // Deprecated name kept for compatibility: the API uses the ID token.
+    return AuthService.getIdTokenAsync();
+  }
+
+  static getIdToken(callback) {
     if (AuthService.isDisabled()) {
       if (callback) callback('client-auth-disabled');
       return;
     }
 
-    const tokenState = AuthService._getTokenState();
+    const tokenState = AuthService._getIdTokenState();
     const now = Date.now();
     if (tokenState.token && tokenState.expiresAt - now > EXPIRY_SKEW_MS) {
       if (callback) callback(tokenState.token);
@@ -826,7 +861,7 @@ export class AuthService {
       return;
     }
 
-    return AuthService.getAccessTokenAsync().then(token => {
+    return AuthService.getIdTokenAsync().then(token => {
       if (callback) callback(token);
       return token;
     }, () => {
@@ -835,22 +870,20 @@ export class AuthService {
     });
   }
 
+  static getAccessToken(callback) {
+    // Deprecated name kept for compatibility: the API uses the ID token.
+    return AuthService.getIdToken(callback);
+  }
+
   static getCurrentUser() {
     if (AuthService.isDisabled()) return null;
-    const now = Date.now();
     const idToken = AuthService._readStorage('local', AUTH_STORAGE_KEYS.idToken);
-    let claims = decodeJwtPayload(idToken);
-    if (claims && claims.exp !== undefined && Number(claims.exp) * 1000 <= now) {
-      claims = null;
+    try {
+      const claims = AuthService._validateIdToken(idToken, {});
+      return mapUserFromClaims(claims);
+    } catch (error) {
+      return null;
     }
-    if (!claims) {
-      const accessToken = AuthService._readStorage('local', AUTH_STORAGE_KEYS.accessToken);
-      claims = decodeJwtPayload(accessToken);
-      if (claims && claims.exp !== undefined && Number(claims.exp) * 1000 <= now) {
-        claims = null;
-      }
-    }
-    return mapUserFromClaims(claims);
   }
 
   static getUserName(callback) {

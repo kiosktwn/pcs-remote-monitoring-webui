@@ -112,6 +112,34 @@ function makeJwt(payload) {
   return `${encode({ alg: 'none', typ: 'JWT' })}.${encode(payload)}.signature`;
 }
 
+const TEST_ISSUER = 'https://cognito-idp.ap-southeast-1.amazonaws.com/ap-southeast-1_TestPool';
+
+function makeIdToken(overrides) {
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  return makeJwt(Object.assign({
+    sub: 'user-1',
+    token_use: 'id',
+    iss: TEST_ISSUER,
+    aud: 'client-123',
+    iat: nowSeconds,
+    exp: nowSeconds + 3600,
+    email: 'ada@example.com',
+    given_name: 'Ada',
+    family_name: 'Lovelace'
+  }, overrides || {}));
+}
+
+function makeAccessToken(overrides) {
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  return makeJwt(Object.assign({
+    sub: 'user-1',
+    token_use: 'access',
+    client_id: 'client-123',
+    iss: TEST_ISSUER,
+    exp: nowSeconds + 3600
+  }, overrides || {}));
+}
+
 describe('Cognito auth service', () => {
   let win;
 
@@ -245,25 +273,8 @@ describe('Cognito auth service', () => {
       expect(win.localStorage.dump()).toEqual({});
       const verifier = session[AUTH_STORAGE_KEYS.pkceVerifier];
 
-      const nowSeconds = Math.floor(Date.now() / 1000);
-      const issuer = 'https://cognito-idp.ap-southeast-1.amazonaws.com/ap-southeast-1_TestPool';
-      const idToken = makeJwt({
-        sub: 'user-1',
-        given_name: 'Ada',
-        family_name: 'Lovelace',
-        email: 'ada@example.com',
-        nonce: query.nonce,
-        iss: issuer,
-        aud: 'client-123',
-        exp: nowSeconds + 3600
-      });
-      const accessToken = makeJwt({
-        sub: 'user-1',
-        token_use: 'access',
-        client_id: 'client-123',
-        iss: issuer,
-        exp: nowSeconds + 3600
-      });
+      const idToken = makeIdToken({ nonce: query.nonce });
+      const accessToken = makeAccessToken();
       win.fetch = jest.fn(() => Promise.resolve({
         ok: true,
         status: 200,
@@ -343,16 +354,12 @@ describe('Cognito auth service', () => {
     win.sessionStorage.setItem(AUTH_STORAGE_KEYS.nonce, 'expected-nonce');
     win.location.pathname = '/callback';
     win.location.search = '?code=code-123&state=state-1';
-    const idToken = makeJwt({
-      sub: 'user-1',
-      nonce: 'different-nonce',
-      exp: Math.floor(Date.now() / 1000) + 3600
-    });
+    const idToken = makeIdToken({ nonce: 'different-nonce' });
     win.fetch = jest.fn(() => Promise.resolve({
       ok: true,
       status: 200,
       json: () => Promise.resolve({
-        access_token: 'access-token',
+        access_token: makeAccessToken(),
         id_token: idToken,
         refresh_token: 'refresh-token',
         expires_in: 3600
@@ -368,6 +375,92 @@ describe('Cognito auth service', () => {
       expect(win.sessionStorage.dump()).toEqual({});
       expect(win.history.replaceState).toHaveBeenCalledWith(null, '', '/');
     });
+  });
+
+  it('rejects a callback when the stored nonce is missing', () => {
+    setCognitoConfig();
+    AuthService.initialize();
+    win.sessionStorage.setItem(AUTH_STORAGE_KEYS.state, 'state-1');
+    win.sessionStorage.setItem(AUTH_STORAGE_KEYS.pkceVerifier, 'verifier-value');
+    win.location.pathname = '/callback';
+    win.location.search = '?code=code-123&state=state-1';
+    win.fetch = jest.fn();
+
+    return AuthService.handleAuthCallback().then(() => {
+      throw new Error('Expected callback rejection');
+    }, error => {
+      expect(error.message).toContain('session expired');
+      expect(win.fetch).not.toHaveBeenCalled();
+      expect(win.localStorage.dump()).toEqual({});
+      expect(win.sessionStorage.dump()).toEqual({});
+    });
+  });
+
+  it('rejects a callback whose token response omits or misuses the ID token', () => {
+    const cases = [
+      {
+        label: 'missing ID token',
+        idToken: undefined,
+        expected: 'did not include an ID token'
+      },
+      {
+        label: 'access token in the ID token field',
+        idToken: makeAccessToken(),
+        expected: 'unexpected token type'
+      },
+      {
+        label: 'ID token with wrong audience',
+        idToken: makeIdToken({ aud: 'other-client', nonce: 'nonce-1' }),
+        expected: 'audience mismatch'
+      },
+      {
+        label: 'ID token with wrong issuer',
+        idToken: makeIdToken({ iss: 'https://issuer.example.com', nonce: 'nonce-1' }),
+        expected: 'issuer mismatch'
+      },
+      {
+        label: 'ID token with missing token_use',
+        idToken: makeJwt({
+          sub: 'user-1',
+          iss: TEST_ISSUER,
+          aud: 'client-123',
+          nonce: 'nonce-1',
+          exp: Math.floor(Date.now() / 1000) + 3600
+        }),
+        expected: 'unexpected token type'
+      }
+    ];
+    let chain = Promise.resolve();
+    cases.forEach(entry => {
+      chain = chain.then(() => {
+        setCognitoConfig();
+        AuthService.initialize();
+        win.sessionStorage.setItem(AUTH_STORAGE_KEYS.state, 'state-1');
+        win.sessionStorage.setItem(AUTH_STORAGE_KEYS.pkceVerifier, 'verifier-value');
+        win.sessionStorage.setItem(AUTH_STORAGE_KEYS.nonce, 'nonce-1');
+        win.location.pathname = '/callback';
+        win.location.search = '?code=code-123&state=state-1';
+        const payload = {
+          access_token: makeAccessToken(),
+          refresh_token: 'refresh-token',
+          expires_in: 3600
+        };
+        if (entry.idToken !== undefined) payload.id_token = entry.idToken;
+        win.fetch = jest.fn(() => Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve(payload)
+        }));
+        return AuthService.handleAuthCallback().then(() => {
+          throw new Error(`Expected callback rejection for ${entry.label}`);
+        }, error => {
+          expect(error.message).toContain(entry.expected);
+          expect(win.localStorage.dump()).toEqual({});
+          expect(win.sessionStorage.dump()).toEqual({});
+        });
+      });
+    });
+    return chain;
   });
 
   it('handles a Hosted UI error callback without exchanging the code', () => {
@@ -407,26 +500,42 @@ describe('Cognito auth service', () => {
     });
   });
 
-  it('returns a cached access token synchronously', () => {
+  it('returns a cached ID token synchronously for API authorization', () => {
     setCognitoConfig();
     AuthService.initialize();
-    win.localStorage.setItem(AUTH_STORAGE_KEYS.accessToken, 'cached-token');
+    const idToken = makeIdToken();
+    const accessToken = makeAccessToken();
+    win.localStorage.setItem(AUTH_STORAGE_KEYS.idToken, idToken);
+    win.localStorage.setItem(AUTH_STORAGE_KEYS.accessToken, accessToken);
     win.localStorage.setItem(
       AUTH_STORAGE_KEYS.expiresAt,
       String(Date.now() + 60 * 60 * 1000)
     );
     let callbackToken;
-    const result = AuthService.getAccessToken(token => { callbackToken = token; });
-    expect(callbackToken).toBe('cached-token');
+    let aliasToken;
+    const result = AuthService.getIdToken(token => { callbackToken = token; });
+    AuthService.getAccessToken(token => { aliasToken = token; });
+    expect(callbackToken).toBe(idToken);
+    expect(callbackToken).not.toBe(accessToken);
+    expect(aliasToken).toBe(idToken);
     expect(result).toBeUndefined();
   });
 
-  it('refreshes a near-expiry token once for concurrent callers and preserves the refresh token', () => {
+  it('does not fall back to the access token for the current user', () => {
     setCognitoConfig();
     AuthService.initialize();
-    const oldAccess = makeJwt({ sub: 'user-1', exp: Math.floor(Date.now() / 1000) + 30 });
-    const newAccess = makeJwt({ sub: 'user-1', exp: Math.floor(Date.now() / 1000) + 3600 });
-    win.localStorage.setItem(AUTH_STORAGE_KEYS.accessToken, oldAccess);
+    win.localStorage.setItem(AUTH_STORAGE_KEYS.accessToken, makeAccessToken());
+    expect(AuthService.getCurrentUser()).toBeNull();
+  });
+
+  it('refreshes a near-expiry ID token once for concurrent callers and preserves the refresh token', () => {
+    setCognitoConfig();
+    AuthService.initialize();
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const oldIdToken = makeIdToken({ exp: nowSeconds + 30 });
+    const newIdToken = makeIdToken({ exp: nowSeconds + 3600 });
+    const newAccess = makeAccessToken();
+    win.localStorage.setItem(AUTH_STORAGE_KEYS.idToken, oldIdToken);
     win.localStorage.setItem(AUTH_STORAGE_KEYS.refreshToken, 'refresh-1');
     win.localStorage.setItem(
       AUTH_STORAGE_KEYS.expiresAt,
@@ -438,10 +547,10 @@ describe('Cognito auth service', () => {
     win.fetch = jest.fn(() => fetchPromise);
 
     const first = new Promise(resolve => {
-      AuthService.getAccessToken(token => resolve(token));
+      AuthService.getIdToken(token => resolve(token));
     });
     const second = new Promise(resolve => {
-      AuthService.getAccessToken(token => resolve(token));
+      AuthService.getIdToken(token => resolve(token));
     });
     expect(win.fetch).toHaveBeenCalledTimes(1);
     const [tokenUrl, options] = win.fetch.mock.calls[0];
@@ -458,14 +567,16 @@ describe('Cognito auth service', () => {
       status: 200,
       json: () => Promise.resolve({
         access_token: newAccess,
+        id_token: newIdToken,
         expires_in: 3600,
         token_type: 'Bearer'
       })
     });
     return Promise.all([first, second]).then(tokens => {
-      expect(tokens).toEqual([newAccess, newAccess]);
+      expect(tokens).toEqual([newIdToken, newIdToken]);
       expect(win.fetch).toHaveBeenCalledTimes(1);
       const local = win.localStorage.dump();
+      expect(local[AUTH_STORAGE_KEYS.idToken]).toBe(newIdToken);
       expect(local[AUTH_STORAGE_KEYS.accessToken]).toBe(newAccess);
       expect(local[AUTH_STORAGE_KEYS.refreshToken]).toBe('refresh-1');
       expect(parseInt(local[AUTH_STORAGE_KEYS.expiresAt], 10)).toBeGreaterThan(Date.now());
@@ -475,7 +586,7 @@ describe('Cognito auth service', () => {
   it('clears tokens when refresh fails and does not leak the refresh token in the error', () => {
     setCognitoConfig();
     AuthService.initialize();
-    win.localStorage.setItem(AUTH_STORAGE_KEYS.accessToken, 'old-access');
+    win.localStorage.setItem(AUTH_STORAGE_KEYS.idToken, makeIdToken());
     win.localStorage.setItem(AUTH_STORAGE_KEYS.refreshToken, 'refresh-secret-value');
     win.fetch = jest.fn(() => Promise.resolve({
       ok: false,
@@ -486,7 +597,7 @@ describe('Cognito auth service', () => {
       })
     }));
 
-    return AuthService.refreshAccessToken(true).then(() => {
+    return AuthService.refreshTokens(true).then(() => {
       throw new Error('Expected refresh rejection');
     }, error => {
       expect(error.message).toContain('HTTP 400');
@@ -495,6 +606,72 @@ describe('Cognito auth service', () => {
       expect(win.localStorage.dump()).toEqual({});
       expect(AuthService.refreshPromise).toBeNull();
     });
+  });
+
+  it('fails closed and clears tokens when a refresh response omits the ID token', () => {
+    setCognitoConfig();
+    AuthService.initialize();
+    win.localStorage.setItem(AUTH_STORAGE_KEYS.idToken, makeIdToken());
+    win.localStorage.setItem(AUTH_STORAGE_KEYS.accessToken, makeAccessToken());
+    win.localStorage.setItem(AUTH_STORAGE_KEYS.refreshToken, 'refresh-1');
+    win.fetch = jest.fn(() => Promise.resolve({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({
+        access_token: makeAccessToken(),
+        expires_in: 3600,
+        token_type: 'Bearer'
+      })
+    }));
+
+    return AuthService.refreshTokens(true).then(() => {
+      throw new Error('Expected refresh rejection');
+    }, error => {
+      expect(error.message).toContain('did not include an ID token');
+      expect(win.localStorage.dump()).toEqual({});
+      expect(AuthService.refreshPromise).toBeNull();
+    });
+  });
+
+  it('fails closed when a refresh response carries an invalid ID token', () => {
+    setCognitoConfig();
+    AuthService.initialize();
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const invalidTokens = [
+      { label: 'unexpected token type', token: makeAccessToken() },
+      { label: 'issuer mismatch', token: makeIdToken({ iss: 'https://issuer.example.com' }) },
+      { label: 'audience mismatch', token: makeIdToken({ aud: 'other-client' }) },
+      { label: 'expired', token: makeIdToken({ exp: nowSeconds - 10 }) },
+      { label: 'missing token type', token: makeJwt(Object.assign({}, { sub: 'user-1', iss: TEST_ISSUER, aud: 'client-123', exp: nowSeconds + 3600 })) },
+      { label: 'missing subject', token: makeIdToken({ sub: undefined }) },
+      { label: 'missing expiry', token: makeJwt({ sub: 'user-1', token_use: 'id', iss: TEST_ISSUER, aud: 'client-123' }) }
+    ];
+    let chain = Promise.resolve();
+    invalidTokens.forEach(entry => {
+      chain = chain.then(() => {
+        win.localStorage.setItem(AUTH_STORAGE_KEYS.idToken, makeIdToken());
+        win.localStorage.setItem(AUTH_STORAGE_KEYS.accessToken, makeAccessToken());
+        win.localStorage.setItem(AUTH_STORAGE_KEYS.refreshToken, 'refresh-1');
+        win.fetch = jest.fn(() => Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve({
+            access_token: makeAccessToken(),
+            id_token: entry.token,
+            expires_in: 3600,
+            token_type: 'Bearer'
+          })
+        }));
+        return AuthService.refreshTokens(true).then(() => {
+          throw new Error(`Expected refresh rejection for ${entry.label}`);
+        }, error => {
+          expect(error.message).not.toBe('');
+          expect(win.localStorage.dump()).toEqual({});
+          expect(AuthService.refreshPromise).toBeNull();
+        });
+      });
+    });
+    return chain;
   });
 
   it('logs out by clearing storage and redirecting to the Hosted UI logout endpoint', () => {
