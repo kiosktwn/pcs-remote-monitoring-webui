@@ -40,7 +40,7 @@ var DeploymentConfig = {
     userPoolId: '<portal user pool id>',
     clientId: '<portal app client id>',
     hostedUiDomain: 'https://<prefix>.auth.ap-southeast-1.amazoncognito.com',
-    apiBaseUrl: 'https://<api id>.execute-api.ap-southeast-1.amazonaws.com/<stage>',
+    apiBaseUrl: '',
     redirectUri: 'https://<portal cloudfront domain>/callback',
     logoutUri: 'https://<portal cloudfront domain>/'
   },
@@ -60,8 +60,11 @@ var DeploymentConfig = {
 * `logoutUri` must also be registered as an allowed sign-out URL. Logout clears
   local tokens/session state and redirects through the Hosted UI `/logout`
   endpoint.
-* `apiBaseUrl` must point at the portal API Gateway base URL (including the
-  stage). There is no compile-time service URL fallback.
+* `apiBaseUrl` is empty in the hosted portal: the WebUI calls the same-origin
+  `/auth`, `/config`, `/iothubmanager`, and `/telemetry` paths, which CloudFront
+  forwards to the portal API (stripping the `/config` prefix). There is no
+  compile-time service URL fallback. If it is set, it must be an origin/base
+  URL reachable from the browser without a path suffix.
 * `googleMapsApiKey` is optional. Leave it empty or set it to a placeholder
   value (`not-configured`, `replace-me`) when no key is available; the map panel
   degrades gracefully instead of making requests with an invalid key. A real
@@ -89,17 +92,29 @@ infra/aws-poc/webui/smoke-test.ps1 -Profile rms-poc -Region ap-southeast-1
 ```
 
 `deploy.ps1` builds the WebUI, deploys/updates the hosting stack, renders
-`build/webui-config.js` with the portal API and CloudFront callback URLs, and
+`build/webui-config.js` with the empty same-origin API base URL,
+Cognito settings and CloudFront callback URLs, and
 uploads the build with no-cache settings for `index.html` and
 `webui-config.js` and long cache lifetimes for hashed assets. See
 `infra/aws-poc/webui/README.md` for options, including `-GoogleMapsApiKey` and
 `-SkipBuild`. Use `teardown.ps1` to remove the stack.
 
-To run locally against a deployed portal, copy the portal stack outputs (and
-an optional Google Maps key) into `public/webui-config.js` and use:
+The Vite development server listens on `http://localhost:3000` to match the
+portal app client's registered local callback URL. To run locally against a
+deployed portal, copy the portal stack outputs (and an optional Google Maps key)
+into `public/webui-config.js`, keep `apiBaseUrl` empty, and start the dev server
+with the portal API origin so same-origin API calls are proxied (including
+stripping the `/config` prefix):
 
-* `cognito.redirectUri`: `http://localhost:5173/callback`
-* `cognito.logoutUri`: `http://localhost:5173/`
+```powershell
+$env:VITE_API_ORIGIN = 'https://<api id>.execute-api.ap-southeast-1.amazonaws.com'
+npm.cmd run dev
+```
+
+Use these local callback values:
+
+* `cognito.redirectUri`: `http://localhost:3000/callback`
+* `cognito.logoutUri`: `http://localhost:3000/`
 
 The corresponding URLs must be registered on the portal app client. Do not
 commit real user pool IDs, client IDs or API keys.

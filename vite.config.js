@@ -8,6 +8,7 @@ import pkg from './package.json' with { type: 'json' };
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const srcDir = path.resolve(rootDir, 'src');
+const localApiOrigin = process.env.VITE_API_ORIGIN || '';
 
 const absoluteAliases = ['app.config', 'i18n', 'polyfills'];
 const directoryAliases = ['assets', 'components', 'services', 'store', 'styles', 'utilities'];
@@ -77,6 +78,27 @@ export default defineConfig({
   build: {
     outDir: 'build',
     emptyOutDir: true
+  },
+  server: {
+    // The portal Cognito app client allows http://localhost:3000/callback.
+    port: 3000,
+    strictPort: true,
+    // Forward same-origin API paths used by the deployed CloudFront portal.
+    // Set VITE_API_ORIGIN (for example
+    // https://u1vk522eed.execute-api.ap-southeast-1.amazonaws.com) to run
+    // locally against the deployed portal API.
+    proxy: localApiOrigin
+      ? {
+          '/auth': { target: localApiOrigin, changeOrigin: true },
+          '/iothubmanager': { target: localApiOrigin, changeOrigin: true },
+          '/telemetry': { target: localApiOrigin, changeOrigin: true },
+          '/config': {
+            target: localApiOrigin,
+            changeOrigin: true,
+            rewrite: requestPath => requestPath.replace(/^\/config(?=\/|$)/, '') || '/'
+          }
+        }
+      : undefined
   },
   test: {
     globals: true,
