@@ -6,6 +6,9 @@
 
 // Auth is disabled here only for local development convenience.
 // Never deploy a production portal with authEnabled set to false.
+// googleMapsApiKey is optional. When empty or a placeholder, the portal shows a
+// not-configured message instead of loading Google Maps. Never commit a real key
+// if the deployment pipeline manages this file.
 var DeploymentConfig = {
   authEnabled: false,
   authType: 'cognito',
@@ -17,5 +20,6 @@ var DeploymentConfig = {
     apiBaseUrl: '',
     redirectUri: 'http://localhost:3000/callback',
     logoutUri: 'http://localhost:3000/'
-  }
-}
+  },
+  googleMapsApiKey: ''
+};

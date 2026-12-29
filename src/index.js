@@ -7,7 +7,6 @@ import { BrowserRouter as Router } from 'react-router-dom';
 
 import configureStore from 'store/configureStore';
 import AppContainer from 'components/app/app.container';
-import registerServiceWorker from 'registerServiceWorker';
 import { AuthService } from 'services';
 import { epics as appEpics } from 'store/reducers/appReducer';
 
@@ -38,5 +37,4 @@ AuthService.onLoad(() => {
     document.getElementById('root')
   );
 
-  registerServiceWorker();
 });

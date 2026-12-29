@@ -2,6 +2,8 @@
 
 import Config from 'app.config';
 import { HttpClient } from './httpClient';
+import { Observable } from 'rxjs';
+import { sanitizeGoogleMapsApiKey } from './googleMapsService';
 import {
   prepareLogoResponse,
   toDeviceGroupFiltersModel,
@@ -11,6 +13,16 @@ import {
 } from './models';
 
 const ENDPOINT = Config.serviceUrls.config;
+
+const getRuntimeGoogleMapsApiKey = () => {
+  try {
+    const deployment = (typeof globalThis !== 'undefined' && globalThis.DeploymentConfig) ||
+      (typeof window !== 'undefined' && window.DeploymentConfig);
+    return sanitizeGoogleMapsApiKey(deployment && deployment.googleMapsApiKey);
+  } catch (error) {
+    return '';
+  }
+};
 
 /** Contains methods for calling the config service */
 export class ConfigService {
@@ -46,9 +58,14 @@ export class ConfigService {
 
   /** Returns the Google Maps API key for the account */
   static getGoogleMapsKey() {
+    const runtimeKey = getRuntimeGoogleMapsApiKey();
+    if (runtimeKey) {
+      return Observable.of(runtimeKey);
+    }
     return HttpClient.get(`${ENDPOINT}solution-settings/theme`)
       .map(toSolutionSettingThemeModel)
-      .map(response => response.googleMapsKey);
+      .map(response => sanitizeGoogleMapsApiKey(response.googleMapsKey))
+      .catch(() => Observable.of(''));
   }
 
   static getLogo() {

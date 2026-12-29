@@ -11,6 +11,25 @@ let authFailureHandlers = [];
 let authFailureDetected = false;
 let authFailureHookInstalled = false;
 
+const INVALID_API_KEY_VALUES = [
+  'not-configured',
+  'undefined',
+  'null',
+  'placeholder',
+  'changeme',
+  'your-api-key',
+  'replace-me',
+  'replace-with-google-maps-api-key'
+];
+
+export const sanitizeGoogleMapsApiKey = value => {
+  if (value === undefined || value === null) return '';
+  const key = String(value).trim();
+  if (!key) return '';
+  if (INVALID_API_KEY_VALUES.includes(key.toLowerCase())) return '';
+  return key;
+};
+
 const getWindow = () => (typeof window !== 'undefined' ? window : undefined);
 
 const mapsApiAvailable = () => {
@@ -37,7 +56,8 @@ const ensureAuthFailureHook = () => {
  */
 export const loadGoogleMaps = apiKey => {
   const win = getWindow();
-  if (!apiKey) {
+  const key = sanitizeGoogleMapsApiKey(apiKey);
+  if (!key) {
     return Promise.reject(new Error('A Google Maps API key is required'));
   }
   if (!win) {
@@ -93,7 +113,7 @@ export const loadGoogleMaps = apiKey => {
     script.id = GOOGLE_MAPS_SCRIPT_ID;
     script.async = true;
     script.defer = true;
-    script.src = `${GOOGLE_MAPS_API_URL}?key=${encodeURIComponent(apiKey)}`
+    script.src = `${GOOGLE_MAPS_API_URL}?key=${encodeURIComponent(key)}`
       + `&v=weekly&libraries=marker&loading=async&callback=${GOOGLE_MAPS_CALLBACK}`;
     script.onerror = () => fail(new Error('Failed to load Google Maps'));
 

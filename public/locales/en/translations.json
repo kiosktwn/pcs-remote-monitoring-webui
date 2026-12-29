@@ -1,7 +1,7 @@
 {
   "companyName": "Contoso",
   "header": {
-    "appName": "Azure IoT Remote Monitoring",
+    "appName": "Remote Monitoring",
     "logout": "Logout"
   },
   "pageNotFound": {
@@ -27,7 +27,6 @@
   "settingsFlyout": {
     "title": "System settings",
     "version": "Version {{version}}",
-    "viewRelNotes": "View release notes",
     "theme": "Theme",
     "changeTheme": "Change the application color theme",
     "switchTheme": "Switch to {{nextTheme}} theme",
@@ -38,12 +37,8 @@
     "start": "Start",
     "stop": "Stop",
     "stopped": "Stopped",
-    "simulationData": "Simulation data",
     "loading": "Loading",
-    "simulationDescription": "Start or stop simulation of devices. Stopping device simulation will minimize the cost of the solution; no simulated telemetry will be sent to your IoT Hub and alerts will not be generated for simulated devices.",
-    "toggleError": "Error updating simulation status",
-    "setLogoError": "Error updating logo",
-    "simulationLoadError": "Error loading simulation status"
+    "setLogoError": "Error updating logo"
   },
   "deviceGroupsFlyout": {
     "actions": "Actions",
@@ -164,7 +159,6 @@
       "lastConnection": "Last connection",
       "no": "No",
       "offline": "Offline",
-      "simulated": "Simulated",
       "status": "Status",
       "telemetry": "Telemetry",
       "yes": "Yes"
@@ -176,8 +170,6 @@
         "close": "Close",
         "connected": "Connected",
         "notConnected": "Disconnected",
-        "simulated": "Simulated",
-        "notSimulated": "Physical",
         "diagnostics": {
           "title": "Diagnostics",
           "description": "Diagnostic information from device",
@@ -218,7 +210,6 @@
         "title": "Delete",
         "header": "Delete device",
         "description": "This action will delete the devices permanently from the platform.",
-        "simulatedNotSupported": "Deleting simulated devices is not currently supported, this action will only be taken on the physical devices.",
         "summaryHeader": "Summary",
         "affected": "Affected devices",
         "cancel": "Cancel",
@@ -298,24 +289,10 @@
         "count": {
           "label": "Number of devices"
         },
-        "deviceType": {
-          "label": "Device type",
-          "simulated": "Simulated",
-          "physical": "Physical"
-        },
         "deviceId": {
           "label": "Device ID",
           "hint": "Enter device ID ",
           "sysGenerated": "System generated device IDs"
-        },
-        "deviceIdExample": {
-          "label": "Device ID example",
-          "format": "{{deviceName}}-{#####}",
-          "deviceName": "{Device name}"
-        },
-        "deviceModel": {
-          "label": "Device model",
-          "hint": "Select existing device type"
         },
         "authenticationType": {
           "label": "Authentication type",
@@ -342,9 +319,9 @@
         "here": "here",
         "select": "Select...",
         "header":{
-          "telefonica": "As a Telefónica IoT customer you have the advantage of adding this feature to enrich automatically your Azure Remote Monitoring Solution with the connectivity data available in Telefónica IoT Connectivity Platform (Network Information, Data Consumption & Network Based Location)."        },
+          "telefonica": "As a Telefónica IoT customer you have the advantage of adding this feature to enrich automatically your Remote Monitoring solution with the connectivity data available in Telefónica IoT Connectivity Platform (Network Information, Data Consumption & Network Based Location)."        },
         "description": {
-          "telefonica": "This feature is in Preview. In order to sync your connectivity data into Azure Remote Monitoring Solution, please fill a request <1><0>url</0></1>, select the option “Azure Remote Monitoring” and include your contact data and we will automatically activate your account. \n\nIf you are not a Telefónica client yet and you want to enjoy this or other IoT Connectivity Cloud Ready services, you can contact us <1><0>url</0></1> and select the option “Connectivity”; we will be glad to help you."
+          "telefonica": "This feature is in Preview. In order to sync your connectivity data into Remote Monitoring solution, please fill a request <1><0>url</0></1>, select the option “Remote Monitoring” and include your contact data and we will automatically activate your account. \n\nIf you are not a Telefónica client yet and you want to enjoy this or other IoT Connectivity Cloud Ready services, you can contact us <1><0>url</0></1> and select the option “Connectivity”; we will be glad to help you."
         },
         "operator":{
           "telefonica": "Telefónica"

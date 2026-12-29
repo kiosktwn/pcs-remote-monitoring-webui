@@ -28,8 +28,7 @@ export class DeviceDelete extends Component {
   constructor(props) {
     super(props);
     this.state = {
-      physicalDevices: [],
-      containsSimulatedDevices: false,
+      devices: [],
       isPending: false,
       error: undefined,
       successCount: 0,
@@ -60,14 +59,13 @@ export class DeviceDelete extends Component {
   }
 
   populateDevicesState = (devices = []) => {
-    const physicalDevices = devices.filter(({ isSimulated }) => !isSimulated);
-    this.setState({ physicalDevices, containsSimulatedDevices: (physicalDevices.length !== devices.length) });
+    this.setState({ devices });
   }
 
   deleteDevices = () => {
     this.setState({ isPending: true });
 
-    this.subscription = Observable.from(this.state.physicalDevices)
+    this.subscription = Observable.from(this.state.devices)
       .flatMap(({ id }) =>
         IoTHubManagerService.deleteDevice(id)
           .map(() => id)
@@ -99,16 +97,15 @@ export class DeviceDelete extends Component {
   render() {
     const { t, onClose } = this.props;
     const {
-      physicalDevices,
-      containsSimulatedDevices,
+      devices,
       isPending,
       error,
       successCount,
       changesApplied
     } = this.state;
 
-    const summaryCount = changesApplied ? successCount : physicalDevices.length;
-    const completedSuccessfully = changesApplied && successCount === physicalDevices.length;
+    const summaryCount = changesApplied ? successCount : devices.length;
+    const completedSuccessfully = changesApplied && successCount === devices.length;
     const summaryMessage = this.getSummaryMessage();
 
     return (
@@ -121,13 +118,6 @@ export class DeviceDelete extends Component {
           <div className="device-delete-container">
             <div className="device-delete-header">{t('devices.flyouts.delete.header')}</div>
             <div className="device-delete-descr">{t('devices.flyouts.delete.description')}</div>
-            {
-              containsSimulatedDevices &&
-              <div className="simulated-device-selected">
-                <Svg path={svgs.infoBubble} className="info-icon" />
-                {t('devices.flyouts.delete.simulatedNotSupported')}
-              </div>
-            }
 
             <SummarySection title={t('devices.flyouts.delete.summaryHeader')}>
               <SummaryCount>{summaryCount}</SummaryCount>
@@ -143,7 +133,7 @@ export class DeviceDelete extends Component {
             {
               !changesApplied &&
               <BtnToolbar>
-                <Btn svg={svgs.trash} primary={true} disabled={isPending || physicalDevices.length === 0} onClick={this.deleteDevices}>{t('devices.flyouts.delete.apply')}</Btn>
+                <Btn svg={svgs.trash} primary={true} disabled={isPending || devices.length === 0} onClick={this.deleteDevices}>{t('devices.flyouts.delete.apply')}</Btn>
                 <Btn svg={svgs.cancelX} onClick={onClose}>{t('devices.flyouts.delete.cancel')}</Btn>
               </BtnToolbar>
             }

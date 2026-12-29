@@ -1,15 +1,16 @@
 // Copyright (c) Microsoft. All rights reserved.
 
 import React from 'react';
+import { vi } from 'vitest';
 import { shallow } from 'enzyme';
 import { AjaxError } from 'components/shared';
 import { PanelError } from 'components/pages/dashboard/panel';
 import { loadGoogleMaps, onGoogleMapsAuthFailure } from 'services';
 import { MapPanel } from './mapPanel';
 
-jest.mock('services', () => ({
-  loadGoogleMaps: jest.fn(() => Promise.resolve()),
-  onGoogleMapsAuthFailure: jest.fn(() => jest.fn())
+vi.mock('services', () => ({
+  loadGoogleMaps: vi.fn(() => Promise.resolve()),
+  onGoogleMapsAuthFailure: vi.fn(() => vi.fn())
 }));
 
 const createProps = (overrides = {}) => ({
@@ -78,13 +79,13 @@ describe('MapPanel Component', () => {
   });
 
   it('creates Advanced Markers and opens an InfoWindow on click', () => {
-    const addListener = jest.fn();
+    const addListener = vi.fn();
     class AdvancedMarkerElement {
       constructor(options) {
         this.options = options;
         this.addListener = addListener;
       }
-      setMap = jest.fn();
+      setMap = vi.fn();
     }
     window.google = { maps: { marker: { AdvancedMarkerElement } } };
 
@@ -92,9 +93,9 @@ describe('MapPanel Component', () => {
     const instance = wrapper.instance();
     const map = {};
     const infoWindow = {
-      setContent: jest.fn(),
-      setPosition: jest.fn(),
-      open: jest.fn()
+      setContent: vi.fn(),
+      setPosition: vi.fn(),
+      open: vi.fn()
     };
     instance.map = map;
     instance.infoWindow = infoWindow;
@@ -141,13 +142,13 @@ describe('MapPanel Component', () => {
   });
 
   it('zooms in and out and cleans up on unmount', () => {
-    const unsubscribe = jest.fn();
+    const unsubscribe = vi.fn();
     onGoogleMapsAuthFailure.mockReturnValue(unsubscribe);
     const wrapper = shallow(<MapPanel {...createProps()} />);
     const instance = wrapper.instance();
     instance.map = {
-      getZoom: jest.fn(() => 11),
-      setZoom: jest.fn()
+      getZoom: vi.fn(() => 11),
+      setZoom: vi.fn()
     };
     instance.zoomIn();
     instance.zoomOut();
