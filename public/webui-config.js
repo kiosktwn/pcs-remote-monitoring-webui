@@ -4,12 +4,18 @@
 // Values can be changed for development purpose.
 // The file is public, so don't expect secrets here.
 
+// Auth is disabled here only for local development convenience.
+// Never deploy a production portal with authEnabled set to false.
 var DeploymentConfig = {
   authEnabled: false,
-  authType: 'aad',
-  aad : {
-    tenant: '00000000-0000-0000-0000-000000000000',
-    appId: '00000000-0000-0000-0000-000000000000',
-    instance: ''
+  authType: 'cognito',
+  cognito: {
+    region: 'ap-southeast-1',
+    userPoolId: '',
+    clientId: '',
+    hostedUiDomain: '',
+    apiBaseUrl: '',
+    redirectUri: 'http://localhost:3000/callback',
+    logoutUri: 'http://localhost:3000/'
   }
 }

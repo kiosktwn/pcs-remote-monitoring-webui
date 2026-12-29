@@ -13,7 +13,8 @@ import App from './app';
 
 const mapStateToProps = state => ({
   theme: getTheme(state),
-  deviceGroupFlyoutIsOpen: getDeviceGroupFlyoutStatus(state)
+  deviceGroupFlyoutIsOpen: getDeviceGroupFlyoutStatus(state),
+  user: AuthService.getCurrentUser()
 });
 
 // Wrap with the router and wrap the dispatch method

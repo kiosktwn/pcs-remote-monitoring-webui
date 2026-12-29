@@ -50,6 +50,16 @@ class Header extends Component {
           {
             this.state.dropdownExpanded &&
             <div className="profile-dropdown">
+              {
+                this.props.user &&
+                <div className="profile-user">
+                  <div className="profile-name">{this.props.user.Name}</div>
+                  {
+                    this.props.user.Email &&
+                    <div className="profile-email">{this.props.user.Email}</div>
+                  }
+                </div>
+              }
               <button className="dropdown-item" onClick={this.logout}>{ this.props.t('header.logout') }</button>
             </div>
           }

@@ -55,9 +55,15 @@ class App extends Component {
         <div className="app">
           <NavigationContainer tabs={tabConfigs} t={this.props.t} />
           <Main>
-            <Header openSettings={this.openSettings} logout={this.props.logout} t={this.props.t} />
+            <Header
+              openSettings={this.openSettings}
+              logout={this.props.logout}
+              user={this.props.user}
+              t={this.props.t}
+            />
             <Switch>
               <Redirect exact from="/" to={dashboardTab.to} />
+              <Redirect exact from="/callback" to={dashboardTab.to} />
               <Route exact path={dashboardTab.to} component={DashboardPage} />
               <Route exact path={devicesTab.to} component={DevicesPage} />
               <Route exact path={rulesTab.to} component={RulesPage} />

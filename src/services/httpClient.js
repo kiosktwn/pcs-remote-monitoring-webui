@@ -65,8 +65,16 @@ export class HttpClient {
    */
   static ajax(url, options = {}, withAuth = true) {
     const { retryWaitTime, maxRetryAttempts } = Config;
-    const request = HttpClient.createAjaxRequest({ ...options, url }, withAuth);
-    return Observable.ajax(request)
+    const requestOptions = { ...options, url };
+    const request$ = withAuth
+      ? Observable.fromPromise(
+          AuthService.getAccessTokenAsync().catch(() => null)
+        ).map(accessToken =>
+          HttpClient.createAjaxRequest(requestOptions, true, accessToken)
+        )
+      : Observable.of(HttpClient.createAjaxRequest(requestOptions, false));
+
+    return request$.flatMap(request => Observable.ajax(request)
       // If success, extract the response object and enforce camelCase keys if json response
       .map(ajaxResponse =>
         ajaxResponse.responseType === 'json'
@@ -76,18 +84,29 @@ export class HttpClient {
       // Classify errors as retryable or not
       .catch(ajaxError => Observable.throw(classifyError(ajaxError)))
       // Retry any retryable errors
-      .retryWhen(retryHandler(maxRetryAttempts, retryWaitTime));
+      .retryWhen(retryHandler(maxRetryAttempts, retryWaitTime))
+    );
   }
   /**
    * A helper method that adds "application/json" and auth headers if necessary
    */
-  static withHeaders(request, withAuth) {
+  static withHeaders(request, withAuth, accessToken) {
     const authHeaders = {};
     if (withAuth) {
       authHeaders['Csrf-Token'] = 'nocheck';
-      AuthService.getAccessToken(accessToken => {
-        if (accessToken) authHeaders['Authorization'] = `Bearer ${accessToken}`;
-      });
+      let token = accessToken;
+      // Preserve the original synchronous callback contract for callers that
+      // only pass two arguments (the ajax path passes the resolved token).
+      if (arguments.length < 3) {
+        let synchronousToken = null;
+        AuthService.getAccessToken(currentToken => {
+          synchronousToken = currentToken;
+        });
+        token = synchronousToken;
+      }
+      if (token && token !== 'client-auth-disabled') {
+        authHeaders['Authorization'] = `Bearer ${token}`;
+      }
     }
     return {
       ...request,
@@ -102,9 +121,12 @@ export class HttpClient {
   /**
    * A helper method for constructing ajax request objects
    */
-  static createAjaxRequest(options, withAuth) {
+  static createAjaxRequest(options, withAuth, accessToken) {
+    const request = arguments.length >= 3
+      ? HttpClient.withHeaders(options, withAuth, accessToken)
+      : HttpClient.withHeaders(options, withAuth);
     return {
-      ...HttpClient.withHeaders(options, withAuth),
+      ...request,
       timeout: options.timeout || Config.defaultAjaxTimeout
     };
   }

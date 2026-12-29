@@ -3,7 +3,6 @@
   "license": "MIT",
   "private": true,
   "dependencies": {
-    "adal-angular": "1.0.15",
     "ag-grid": "16.0.1",
     "ag-grid-react": "16.0.0",
     "camelcase-object": "1.0.0",

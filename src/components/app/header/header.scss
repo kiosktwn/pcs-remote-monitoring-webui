@@ -80,7 +80,27 @@ $imgSize: 30px;
       right: 0;
       top: 100%;
       border: 1px solid;
-      @include rem-fallback(width, 150px);
+      @include rem-fallback(width, 220px);
+
+      .profile-user {
+        border-bottom: 1px solid;
+        overflow-wrap: break-word;
+        word-wrap: break-word;
+        @include rem-fallback(padding, 8px, 8px);
+
+        .profile-name {
+          font-weight: 600;
+          overflow-wrap: break-word;
+          word-wrap: break-word;
+          @include rem-font-size(14px);
+        }
+
+        .profile-email {
+          overflow-wrap: break-word;
+          word-wrap: break-word;
+          @include rem-font-size(12px);
+        }
+      }
 
       > button {
         width: 100%;
@@ -120,6 +140,13 @@ $imgSize: 30px;
       .profile-dropdown {
         background-color: themed('colorHeaderDropdown');
         border-color: themed('colorHeaderBorderColor');
+
+        .profile-user {
+          border-color: themed('colorHeaderBorderColor');
+
+          .profile-name { color: themed('colorHeaderText'); }
+          .profile-email { color: themed('colorHeaderText'); }
+        }
 
         > button {
           color: themed('colorHeaderText');
