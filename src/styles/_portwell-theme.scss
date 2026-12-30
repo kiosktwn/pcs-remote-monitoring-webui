@@ -1,0 +1,561 @@
+// Copyright (c) Microsoft. All rights reserved.
+//
+// Portwell-inspired light theme refinements.
+// Palette: white surfaces, deep purple navigation, bright purple primary
+// actions, pale purple highlights and neutral grey borders.
+// All overrides are scoped to .theme-light so the dark theme keeps its
+// original appearance. Leaflet map stacking/pointer-events rules live in
+// mapPanel.scss and must not be changed here.
+
+@import 'styles/variables';
+
+$pwPrimary: #56077E;
+$pwPrimaryLight: #6B1796;
+$pwPrimaryDeep: #490E67;
+$pwPale: #EAE8FE;
+$pwPaleSoft: #F3F0FC;
+$pwBlue: #4268c1;
+$pwInk: #1f2124;
+$pwInkSoft: #323232;
+$pwMuted: #69727d;
+$pwBg: #F6F6F7;
+$pwBorder: #E1E5EB;
+$pwBorderSoft: #ECECEC;
+$pwDisabledBg: #ECECEC;
+
+html {
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color: $pwInk;
+    background-color: $pwBg;
+  }
+}
+
+// Authentication error / retry screen rendered outside of the themed app shell.
+.auth-error {
+  min-height: 100vh;
+  display: flex;
+  flex-flow: column nowrap;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  box-sizing: border-box;
+  text-align: center;
+  font-family: 'Selawik', sans-serif;
+  color: $pwInk;
+  background:
+    linear-gradient(180deg, $pwPrimary 0, $pwPrimary 6px, transparent 6px),
+    $pwBg;
+
+  p {
+    max-width: 560px;
+    margin: 0 0 24px;
+    padding: 28px 32px;
+    font-size: 18px;
+    line-height: 1.5;
+    background-color: #ffffff;
+    border: 1px solid $pwBorder;
+    border-top: 4px solid $pwPrimary;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(31, 33, 36, 0.08);
+  }
+
+  button {
+    padding: 10px 28px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+    background-color: $pwPrimary;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover { background-color: $pwPrimaryLight; }
+    &:active { background-color: $pwPrimaryDeep; }
+    &:focus-visible {
+      outline: 2px solid $pwPrimaryDeep;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.theme-light {
+  color: $pwInk;
+  background-color: $pwBg;
+
+  // ===== Focus & scrollbars =====
+  a:focus-visible,
+  button:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid $pwPrimary;
+    outline-offset: 2px;
+  }
+
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb {
+    background-color: #c9cfd8;
+    border-radius: 4px;
+
+    &:hover { background-color: #9aa2ac; }
+  }
+
+  // ===== Header =====
+  .app-header {
+    background-color: #ffffff;
+    border-bottom: 1px solid $pwBorder;
+    box-shadow: 0 1px 2px rgba(31, 33, 36, 0.05);
+
+    .label {
+      font-weight: 600;
+      color: $pwPrimaryDeep;
+      letter-spacing: 0.01em;
+    }
+
+    .breadcrumbs {
+      .crumb {
+        color: $pwInkSoft;
+
+        &:hover { color: $pwPrimary; }
+      }
+
+      .chevron-icon svg { fill: $pwMuted; }
+    }
+
+    .items-container {
+      .item-icon svg { fill: $pwInkSoft; }
+
+      .item-icon:hover {
+        background-color: $pwPaleSoft;
+
+        svg { fill: $pwPrimary; }
+      }
+
+      .profile-dropdown {
+        margin-top: 2px;
+        border: 1px solid $pwBorder;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(31, 33, 36, 0.14);
+        overflow: hidden;
+
+        .profile-user {
+          border-bottom-color: $pwBorderSoft;
+          background-color: $pwBg;
+
+          .profile-name { color: $pwInk; }
+          .profile-email { color: $pwMuted; }
+        }
+
+        > button {
+          color: $pwInkSoft;
+
+          &:hover {
+            color: $pwPrimaryDeep;
+            background-color: $pwPaleSoft;
+          }
+        }
+      }
+    }
+  }
+
+  // ===== Left navigation =====
+  .app-nav {
+    background: linear-gradient(180deg, $pwPrimaryDeep 0%, #3d0b56 100%);
+    box-shadow: 2px 0 8px rgba(31, 33, 36, 0.08);
+
+    .nav-item.company {
+      font-family: $fontSelawikSemibold;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+
+      .nav-item-text {
+        letter-spacing: 0.01em;
+        text-transform: none;
+        padding-left: 0;
+      }
+    }
+
+    a.nav-item,
+    .nav-item.hamburger {
+      color: #eae8fe;
+
+      .nav-item-icon svg { fill: #eae8fe; }
+
+      &.active,
+      &:hover {
+        color: #ffffff;
+        background-color: $pwPrimaryLight;
+
+        .nav-item-icon svg { fill: #ffffff; }
+      }
+    }
+
+    a.nav-item.active {
+      box-shadow: inset 3px 0 0 $pwPale;
+    }
+
+    .nav-item:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: -3px;
+    }
+  }
+
+  // ===== Page chrome =====
+  .page-content-container { background-color: $pwBg; }
+
+  .context-menu-container {
+    background-color: #ffffff;
+    border-bottom: 1px solid $pwBorder;
+
+    .btn:hover {
+      background-color: $pwPaleSoft;
+      color: $pwPrimaryDeep;
+
+      .btn-icon svg { fill: $pwPrimary; }
+    }
+  }
+
+  // ===== Dashboard cards =====
+  .grid-cell-contents {
+    background-color: #ffffff;
+    border: 1px solid $pwBorder;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(31, 33, 36, 0.08), 0 1px 2px rgba(31, 33, 36, 0.04);
+    overflow: hidden;
+  }
+
+  .panel-container {
+    .panel-header {
+      border-bottom: 1px solid $pwBorder;
+
+      .panel-header-label {
+        font-weight: 600;
+        font-size: 0.8125rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: $pwMuted;
+      }
+    }
+
+    .panel-content { background-color: #ffffff; }
+  }
+
+  // ===== Overview stats =====
+  .device-stats-container {
+    color: $pwMuted;
+
+    .stat-header {
+      color: $pwInk;
+      letter-spacing: -0.01em;
+    }
+
+    .stat-label { color: $pwMuted; }
+  }
+
+  // ===== Analytics =====
+  .analytics-panel-container {
+    .analytics-header { color: $pwMuted; font-weight: 600; }
+    .critical-alerts { color: $pwPrimaryDeep; }
+  }
+
+  // ===== Telemetry tabs =====
+  .telemetry-chart-container .options-container .telemetry-option {
+    color: $pwMuted;
+
+    &:hover {
+      color: $pwPrimary;
+      border-color: $pwPale;
+    }
+
+    &.active {
+      color: $pwPrimaryDeep;
+      font-weight: 600;
+      border-bottom: 2px solid $pwPrimary;
+    }
+  }
+
+  // ===== Buttons =====
+  .btn {
+    border-radius: 6px;
+    font-weight: 500;
+
+    &:focus:not(:focus-visible) { outline: none; }
+    &:focus-visible {
+      outline: 2px solid $pwPrimary;
+      outline-offset: 2px;
+    }
+  }
+
+  .btn:not(.refresh-btn) { padding: 0 16px; }
+
+  .btn.btn-primary {
+    font-weight: 600;
+    border-radius: 6px;
+    box-shadow: 0 1px 2px rgba(86, 7, 126, 0.24);
+
+    &:disabled { box-shadow: none; }
+  }
+
+  .btn.btn-secondary {
+    color: $pwPrimaryDeep;
+
+    &:hover {
+      color: $pwPrimaryDeep;
+      background-color: $pwPaleSoft;
+    }
+  }
+
+  // ===== Form controls =====
+  .form-control-container {
+    input.form-control,
+    textarea.form-control {
+      background-color: #ffffff;
+      border-radius: 4px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+      &:hover { border-color: $pwPrimary; }
+
+      &:focus {
+        outline: none;
+        border-color: $pwPrimary;
+        box-shadow: 0 0 0 3px rgba(86, 7, 126, 0.12);
+      }
+
+      &:disabled {
+        background-color: $pwDisabledBg;
+        color: $pwMuted;
+        border-color: $pwBorder;
+      }
+    }
+
+    .error-message { color: #d64545; }
+  }
+
+  .Select-control {
+    border-radius: 4px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .Select.is-focused > .Select-control,
+  .Select.is-open > .Select-control {
+    border-color: $pwPrimary;
+    box-shadow: 0 0 0 3px rgba(86, 7, 126, 0.12);
+  }
+
+  .Select-menu-outer {
+    border: 1px solid $pwBorder;
+    border-radius: 4px;
+    box-shadow: 0 6px 18px rgba(31, 33, 36, 0.12);
+    overflow: hidden;
+  }
+
+  .Select-option {
+    &.is-focused,
+    &.is-selected {
+      color: $pwPrimaryDeep;
+      background-color: $pwPaleSoft;
+    }
+  }
+
+  .form-group .form-group-label { color: $pwInk; }
+  .form-section .section-header { color: $pwInk; }
+  .form-section .section-desc { color: $pwMuted; }
+  .summary-section { border-top-color: $pwBorder; }
+
+  // Placeholder/toggle/radio accents driven by the light theme map.
+  .radio-container .radio-label { color: $pwInkSoft; }
+
+  // ===== Flyouts =====
+  .flyout-container {
+    border-left: 1px solid $pwBorder;
+    border-top: 2px solid $pwPrimary;
+    box-shadow: -8px 0 24px rgba(31, 33, 36, 0.12);
+
+    .flyout-header {
+      border-bottom: 1px solid $pwBorder;
+
+      .flyout-title {
+        font-weight: 600;
+        color: $pwPrimaryDeep;
+      }
+    }
+  }
+
+  .flyout-section {
+    border-top-color: $pwBorder;
+
+    .flyout-section-header {
+      font-weight: 600;
+      color: $pwInk;
+    }
+  }
+
+  .property-grid-container {
+    .grid-header .cell {
+      font-weight: 600;
+      color: $pwMuted;
+    }
+
+    .row { border-bottom-color: $pwBorderSoft; }
+  }
+
+  // ===== Settings flyout =====
+  .settings-workflow-container {
+    .toggle-theme-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: $pwPrimary !important;
+      text-decoration: none;
+      background-color: $pwPaleSoft;
+      border: 1px solid $pwPale;
+      border-radius: 6px;
+
+      &:hover {
+        color: $pwPrimaryDeep !important;
+        background-color: $pwPale;
+      }
+    }
+
+    .flyout-section-content a { color: $pwPrimary; }
+  }
+
+  // ===== Maps (colors only; stacking/pointer-events stay in mapPanel.scss) =====
+  .map-panel-container {
+    .zoom-btn {
+      color: $pwPrimary;
+      background-color: #ffffff;
+      border-radius: 6px;
+      box-shadow: 0 1px 4px rgba(31, 33, 36, 0.22);
+      font-weight: 500;
+
+      &:hover {
+        color: $pwPrimaryDeep;
+        background-color: $pwPaleSoft;
+      }
+    }
+
+    .leaflet-popup-content-wrapper {
+      background-color: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(31, 33, 36, 0.18);
+    }
+
+    .leaflet-popup-tip { background-color: #ffffff; }
+
+    .panel-message.map-panel-message {
+      background-color: rgba(255, 255, 255, 0.94);
+      border: 1px solid $pwBorder;
+      box-shadow: 0 1px 4px rgba(31, 33, 36, 0.18);
+    }
+  }
+
+  // ===== AgGrid (legacy ag-dark styles overridden for light theme) =====
+  .pcs-grid-container.ag-dark.pcs-ag-dark {
+    .ag-root { background-color: #ffffff; color: $pwInk; }
+
+    .ag-header {
+      background-color: $pwBg !important;
+      color: $pwMuted !important;
+      border-bottom: 1px solid $pwBorder !important;
+    }
+
+    .ag-header-cell {
+      color: $pwMuted;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .ag-header-cell-label { color: $pwMuted; }
+
+    .ag-row { border-bottom: 1px solid $pwBorderSoft; }
+
+    .ag-cell {
+      color: $pwInk;
+      border-right: none;
+    }
+
+    .ag-row-hover .ag-cell,
+    .ag-row-focus .ag-cell { color: $pwInk; }
+
+    .ag-paging-panel {
+      color: $pwMuted;
+      border-top: 1px solid $pwBorder;
+
+      .ag-paging-button {
+        color: $pwPrimary;
+        border-radius: 4px;
+
+        &:hover {
+          color: $pwPrimaryDeep;
+          background-color: $pwPaleSoft;
+        }
+      }
+    }
+
+    .ag-body-viewport,
+    .ag-body-container { background-color: #ffffff; }
+
+    input.ag-selection-checkbox { accent-color: $pwPrimary; }
+  }
+
+  // ===== Maintenance =====
+  .maintenance-container {
+    .maintenance-header,
+    .rule-maintenance-header {
+      color: $pwInk;
+      letter-spacing: -0.01em;
+    }
+
+    .sub-heading { color: $pwInkSoft; font-weight: 600; }
+
+    .tab-container {
+      border-bottom-color: $pwBorder;
+
+      .tab {
+        color: $pwMuted;
+        font-weight: 600;
+
+        &:hover { color: $pwPrimary; }
+
+        &.active {
+          color: $pwPrimaryDeep;
+          border-bottom: 4px solid $pwPrimary;
+        }
+      }
+    }
+
+    .grid-container .temp-row {
+      border: 1px solid $pwBorder;
+      border-radius: 6px;
+      background-color: #ffffff;
+      box-shadow: 0 1px 2px rgba(31, 33, 36, 0.04);
+
+      &:hover {
+        background-color: $pwPaleSoft;
+        border-color: $pwPale;
+      }
+    }
+
+    .rule-stat-container .rule-stat-cell .rule-stat-value { color: $pwInk; }
+    .rule-stat-container .rule-stat-header { color: $pwMuted; }
+  }
+
+  .details-chart-container { background-color: #ffffff; }
+
+  // ===== Devices / rules pages =====
+  .devices-container,
+  .rules-container {
+    .status { color: $pwInk; }
+  }
+
+  // ===== Page not found =====
+  .page-not-found-container {
+    color: $pwInk;
+
+    .quote { color: $pwMuted; }
+  }
+}

@@ -93,7 +93,7 @@ const initialState = {
   deviceGroups: {},
   deviceGroupFilters: {},
   activeDeviceGroupId: undefined,
-  theme: 'dark',
+  theme: 'light',
   version: __APP_VERSION__,
   logo: svgs.contoso,
   name: 'companyName',

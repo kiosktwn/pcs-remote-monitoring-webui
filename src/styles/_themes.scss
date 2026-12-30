@@ -156,142 +156,143 @@ $themes: (
     // TODO - Remove END
 
     // Functional colors
-    colorAlert: $colorAlert,
-    colorWarning: #f4ca2c,
+    colorAlert: #d64545,
+    colorWarning: #c98a00,
 
-    colorSystem: $colorSystem,
-    colorError: $colorError,
+    colorSystem: #4268c1,
+    colorError: #d64545,
 
     // App - START
-    colorSelectionText: #212121,
-    colorSelectionBg: #136BFB,
+    colorSelectionText: $colorWhite,
+    colorSelectionBg: #56077E,
     // App - END
 
     // Grid - START
-    colorGridScrollBar: $colorCharcoal,
+    colorGridScrollBar: #e1e5eb,
     colorGridRowBackground: $colorWhite,
-    colorGridCellText: #212121,
-    colorGridRowHoverBackground: #dadada,
-    colorGridSelectedRowBorder: #136bfb,
-    colorGridHeaderText: #767676,
+    colorGridCellText: #1f2124,
+    colorGridRowHoverBackground: #f3f0fc,
+    colorGridSelectedRowBorder: #56077E,
+    colorGridHeaderText: #69727d,
 
-    colorCellRendererSvgFill: #212121,
-    colorCellRendererSvgFillHighlight: #212121,
-    colorCellRendererText: #212121,
-    colorCellRendererTextHighlight: #212121,
+    colorCellRendererSvgFill: #56077E,
+    colorCellRendererSvgFillHighlight: #490E67,
+    colorCellRendererText: #1f2124,
+    colorCellRendererTextHighlight: #490E67,
     // Grid - END
 
     // Btn - START
-    colorBtnOutlineFocus: $colorSmoke,
+    colorBtnOutlineFocus: #56077E,
 
-    colorBtnText: #212121,
+    colorBtnText: #323232,
     colorBtnBackground: transparent,
-    colorBtnSvgFill: #666,
+    colorBtnSvgFill: #56077E,
 
-    colorBtnTextHover: #212121,
-    colorBtnBackgroundHover: transparent,
-    colorBtnSvgFillHover: #212121,
+    colorBtnTextHover: #490E67,
+    colorBtnBackgroundHover: #f3f0fc,
+    colorBtnSvgFillHover: #490E67,
 
-    colorBtnTextActive: #212121,
-    colorBtnBackgroundActive: transparent,
-    colorBtnSvgFillActive: #212121,
+    colorBtnTextActive: #490E67,
+    colorBtnBackgroundActive: #eae8fe,
+    colorBtnSvgFillActive: #490E67,
 
-    colorBtnTextDisabled: $colorAsh,
+    colorBtnTextDisabled: #9aa2ac,
     colorBtnBackgroundDisabled: transparent,
-    colorBtnSvgFillDisabled: $colorAsh,
+    colorBtnSvgFillDisabled: #9aa2ac,
 
-    colorBtnPrimaryText: #212121,
-    colorBtnPrimaryBackground: #f4f4f4,
-    colorBtnPrimarySvgFill: #666,
+    colorBtnPrimaryText: $colorWhite,
+    colorBtnPrimaryBackground: #56077E,
+    colorBtnPrimarySvgFill: $colorWhite,
 
-    colorBtnPrimaryTextHover: #212121,
-    colorBtnPrimaryBackgroundHover: #eaeaea,
-    colorBtnPrimarySvgFillHover: #666,
+    colorBtnPrimaryTextHover: $colorWhite,
+    colorBtnPrimaryBackgroundHover: #6B1796,
+    colorBtnPrimarySvgFillHover: $colorWhite,
 
-    colorBtnPrimaryTextActive: #212121,
-    colorBtnPrimaryBackgroundActive: #c8c8c8,
-    colorBtnPrimarySvgFillActive: #666,
+    colorBtnPrimaryTextActive: $colorWhite,
+    colorBtnPrimaryBackgroundActive: #490E67,
+    colorBtnPrimarySvgFillActive: $colorWhite,
 
-    colorBtnPrimaryTextDisabled: #a6a6a6,
-    colorBtnPrimaryBackgroundDisabled: #f4f4f4,
-    colorBtnPrimarySvgFillDisabled: #a6a6a6,
+    colorBtnPrimaryTextDisabled: $colorWhite,
+    colorBtnPrimaryBackgroundDisabled: #c9bdd4,
+    colorBtnPrimarySvgFillDisabled: $colorWhite,
     // Btn - END
 
     // Page Content Colors - START
-    colorContentBackground: #f2f2f2, // Grey100
-    colorContentText: #212121,
-    colorContentTextDim: #767676,
+    colorContentBackground: #f6f6f7,
+    colorContentText: #1f2124,
+    colorContentTextDim: #69727d,
 
-    colorFlyoutBackground: #fff,
-    colorFlyoutText: #212121,
-    colorFlyoutSectionBorder: #c8c8c8,
-    colorFlyoutDropShadow: rgba(0, 0, 0, 0.1),
+    colorFlyoutBackground: $colorWhite,
+    colorFlyoutText: #1f2124,
+    colorFlyoutSectionBorder: #e1e5eb,
+    colorFlyoutDropShadow: rgba(31, 33, 36, 0.18),
 
-    colorPropertyGridBorder: #c8c8c8,
-    colorScrollBarBackground: #f2f2f2,
-    colorScrollBarButton: #ccc,
+    colorPropertyGridBorder: #e1e5eb,
+    colorPropertyGridBottomBorder: $colorWhite,
+    colorScrollBarBackground: #f6f6f7,
+    colorScrollBarButton: #c9cfd8,
     // Page Content Colors - END
 
     // Header Colors - START
-    colorHeaderBg: $colorNoir,
-    colorHeaderDropdown: $colorNoir,
-    colorHeaderText: $colorSmoke,
-    colorHeaderIconHover: $colorWhite,
-    colorHeaderItemBgHover: $colorMidnight,
-    colorHeaderBorderColor: #c8c8c8,
-    colorHeaderItemContainerBorderColor: $colorLead,
+    colorHeaderBg: $colorWhite,
+    colorHeaderDropdown: $colorWhite,
+    colorHeaderText: #323232,
+    colorHeaderIconHover: #56077E,
+    colorHeaderItemBgHover: #f3f0fc,
+    colorHeaderBorderColor: #e1e5eb,
+    colorHeaderItemContainerBorderColor: #e1e5eb,
     // Header Colors - END
 
     // Nav Colors - START
-    colorNavBg: $colorCharcoal,
+    colorNavBg: #490E67,
     colorNavText: $colorWhite,
-    colorNavItemBgHover: $colorMidnight,
-    colorNavItemIcon: $colorSmoke,
+    colorNavItemBgHover: #6B1796,
+    colorNavItemIcon: #eae8fe,
     // Nav Colors - END
 
     // Context Menu Colors - START
-    colorContextMenuBg: #f2f2f2,
-    colorContextMenuBtnBgHover: #eaeaea,
-    colorContextMenuBtnTextHover: #212121,
-    colorContextMenuBtnSvgFill: #666,
-    colorContextMenuBorderColor: #c8c8c8,
+    colorContextMenuBg: $colorWhite,
+    colorContextMenuBtnBgHover: #f3f0fc,
+    colorContextMenuBtnTextHover: #490E67,
+    colorContextMenuBtnSvgFill: #56077E,
+    colorContextMenuBorderColor: #e1e5eb,
     // Context Menu Colors - END
 
     // Dashboard Panel Colors - START
-    colorDashboardMapPopupText: $colorNoir,
-    colorDashboardPanelText: #212121,
-    colorDashboardPanelHeaderBg: $colorWhite,
+    colorDashboardMapPopupText: #1f2124,
+    colorDashboardPanelText: #1f2124,
+    colorDashboardPanelHeaderBg: #f6f6f7,
     colorDashboardPanelContentBg: $colorWhite,
-    colorDashboardPanelOverlayBg: rgba(255, 255, 255, .5),
+    colorDashboardPanelOverlayBg: rgba(255, 255, 255, 0.72),
     colorDashboardPanelErrorOverlayBg: $colorWhite,
     // Dashboard Panel Colors - END
 
     // Toggle Btn Colors - START
-    colorEnableToggleBackground: $colorGunmetal,
+    colorEnableToggleBackground: #56077E,
     colorToggle: $colorWhite,
-    colorDisableToggleBackground: $colorNoir,
-    colorDisabledLine: $colorSmoke,
+    colorDisableToggleBackground: #c9cfd8,
+    colorDisabledLine: #e1e5eb,
     // Toggle Btn Colors - END
 
     // Forms - START
-    colorFileUploadText: $colorNoir,
+    colorFileUploadText: #1f2124,
 
     colorSelectBackground: $colorWhite,
-    colorSelectOptionFocusedBg: #fff,
-    colorSelectDisabledText: $colorAsh,
-    colorSelectBorderColor: #c8c8c8,
-    colorSelectText: #212121,
-    colorSelectPlaceholderText: #666,
+    colorSelectOptionFocusedBg: #f3f0fc,
+    colorSelectDisabledText: #f6f6f7,
+    colorSelectBorderColor: #c9cfd8,
+    colorSelectText: #1f2124,
+    colorSelectPlaceholderText: #69727d,
 
-    colorInputText: #212121,
-    colorInputPlaceholderText: $colorStone,
-    colorInputBorderColor: $colorGraphite,
-    colorInputBorderHoverColor: $colorSmoke,
-    colorDisabledInputBg: $colorGraphite,
-    colorSelectedRadioBtnCenter: $colorGraphite,
+    colorInputText: #1f2124,
+    colorInputPlaceholderText: #69727d,
+    colorInputBorderColor: #c9cfd8,
+    colorInputBorderHoverColor: #56077E,
+    colorDisabledInputBg: #ececec,
+    colorSelectedRadioBtnCenter: #56077E,
 
-    colorFormActionsBorderColor: $colorGraphite,
-    colorDurationLabelText: $colorSmoke,
+    colorFormActionsBorderColor: #e1e5eb,
+    colorDurationLabelText: #69727d,
     // Forms - END
   )
 );
