@@ -77,7 +77,10 @@ describe('MapPanel Component', () => {
 
     expect(L.map).toHaveBeenCalledWith(mapContainer, expect.objectContaining({
       zoom: 11,
-      zoomControl: false,
+      zoomControl: true,
+      scrollWheelZoom: true,
+      touchZoom: true,
+      dragging: true,
       attributionControl: true
     }));
     expect(L.tileLayer).toHaveBeenCalledWith(

@@ -109,7 +109,10 @@ export class MapPanel extends Component {
     this.map = L.map(mapElement, {
       center: [SEATTLE_CENTER.lat, SEATTLE_CENTER.lng],
       zoom: DEFAULT_MAP_ZOOM,
-      zoomControl: false,
+      zoomControl: true,  // Enable default zoom control (+/- buttons)
+      scrollWheelZoom: true,  // Enable zoom with mouse wheel
+      touchZoom: true,  // Enable pinch-zoom on touch devices
+      dragging: true,  // Enable drag-to-pan (default on desktop)
       attributionControl: true
     });
     this.tileLayer = L.tileLayer(OSM_TILE_URL, {
@@ -272,7 +275,8 @@ export class MapPanel extends Component {
           {!showOverlay && isPending && <Indicator size="small" />}
         </PanelHeader>
         <PanelContent className="map-panel-container">
-          <div id="map"></div>
+          {/* Map container with proper z-index for Leaflet tile layer visibility */}
+          <div id="map" style={{ zIndex: 400 }}></div>
           <button className="zoom-btn zoom-in" onClick={this.zoomIn}>+</button>
           <button className="zoom-btn zoom-out" onClick={this.zoomOut}>-</button>
         </PanelContent>
