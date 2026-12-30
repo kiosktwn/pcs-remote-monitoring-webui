@@ -18,6 +18,8 @@ $zoomBtnFont: 20px;
     align-items: center;
     justify-content: center;
     position: absolute;
+    // Lift the custom zoom buttons above the map stacking context.
+    z-index: 1000;
     font-size: $zoomBtnFont;
     width: $zoomBtnSize;
     height: $zoomBtnSize;
@@ -54,7 +56,16 @@ $zoomBtnFont: 20px;
     cursor: pointer;
   }
 
-  #map { flex-grow: 1; }
+  #map {
+    // Create a stacking context so Leaflet's internal z-indexes (panes,
+    // controls, popups) cannot paint above or intercept the panel's own
+    // header, zoom buttons, or message overlays.
+    position: relative;
+    z-index: 0;
+    flex-grow: 1;
+    width: 100%;
+    min-height: 240px;
+  }
 
   .leaflet-container {
     flex-grow: 1;
@@ -70,10 +81,31 @@ $zoomBtnFont: 20px;
 
   .leaflet-popup-content { margin: 0; }
 
+  // Let the "no devices with location data" notice sit on top of the map
+  // without covering it or blocking pointer/wheel/keyboard interaction.
+  .panel-message.map-panel-message {
+    top: auto;
+    right: auto;
+    bottom: 10px;
+    left: 10px;
+    max-width: calc(100% - 80px);
+    padding: 6px 10px;
+    border-radius: 4px;
+    @include rem-font-size(12px);
+    pointer-events: none;
+    z-index: 1000;
+  }
+
   @include themify($themes) {
     .zoom-btn {
       color: themed('colorContentText');
       background-color: themed('colorContentBackground');
+    }
+
+    .panel-message.map-panel-message {
+      color: themed('colorContentText');
+      background-color: themed('colorContentBackground');
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
     }
 
     .popup-content-box {
