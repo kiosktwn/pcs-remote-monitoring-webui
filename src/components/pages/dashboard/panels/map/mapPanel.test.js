@@ -77,10 +77,12 @@ describe('MapPanel Component', () => {
 
     expect(L.map).toHaveBeenCalledWith(mapContainer, expect.objectContaining({
       zoom: 11,
-      zoomControl: true,
+      zoomControl: false,
       scrollWheelZoom: true,
       touchZoom: true,
       dragging: true,
+      doubleClickZoom: true,
+      keyboard: true,
       attributionControl: true
     }));
     expect(L.tileLayer).toHaveBeenCalledWith(
@@ -93,6 +95,27 @@ describe('MapPanel Component', () => {
     expect(tileLayer.on).toHaveBeenCalledWith('tileerror', expect.any(Function));
     expect(tileLayer.on).toHaveBeenCalledWith('tileload', expect.any(Function));
     expect(tileLayer.addTo).toHaveBeenCalledWith(map);
+  });
+
+  it('renders a focusable map container with accessible custom zoom buttons', () => {
+    const wrapper = shallow(<MapPanel {...createProps()} />);
+    const mapNode = wrapper.find('#map');
+
+    expect(mapNode.prop('tabIndex')).toBe(0);
+    expect(mapNode.prop('aria-label')).toBe('dashboard.panels.map.header');
+    expect(mapNode.prop('style')).toBeUndefined();
+
+    const zoomIn = wrapper.find('button.zoom-btn.zoom-in');
+    const zoomOut = wrapper.find('button.zoom-btn.zoom-out');
+    expect(zoomIn.prop('type')).toBe('button');
+    expect(zoomIn.prop('aria-label')).toBe('dashboard.panels.map.zoomIn');
+    expect(zoomOut.prop('type')).toBe('button');
+    expect(zoomOut.prop('aria-label')).toBe('dashboard.panels.map.zoomOut');
+
+    zoomIn.simulate('click');
+    zoomOut.simulate('click');
+    expect(map.zoomIn).toHaveBeenCalledTimes(1);
+    expect(map.zoomOut).toHaveBeenCalledTimes(1);
   });
 
   it('shows the supplied Ajax error before a map error', () => {
@@ -204,6 +227,8 @@ describe('MapPanel Component', () => {
       devices: { device1: { id: 'device1', properties: {} } }
     })} />);
     expect(wrapper.find(PanelMsg).prop('children')).toBe('dashboard.panels.map.noLocations');
+    expect(wrapper.find(PanelMsg).prop('className')).toBe('map-panel-message');
+    expect(wrapper.find('#map')).toHaveLength(1);
 
     wrapper.setProps({ isPending: true });
     expect(wrapper.find(PanelMsg)).toHaveLength(0);

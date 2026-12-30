@@ -128,7 +128,9 @@
         "runtimeError": "An error occurred while rendering the map",
         "loadError": "An error occurred while loading the map",
         "tileError": "Map tiles could not be loaded. Check your network connection and try again.",
-        "noLocations": "No devices with location data are available to display on the map."
+        "noLocations": "No devices with location data are available to display on the map.",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out"
       },
       "overview": {
         "header": "Device statistics",
