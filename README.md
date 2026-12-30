@@ -43,8 +43,7 @@ var DeploymentConfig = {
     apiBaseUrl: '',
     redirectUri: 'https://<portal cloudfront domain>/callback',
     logoutUri: 'https://<portal cloudfront domain>/'
-  },
-  googleMapsApiKey: ''
+  }
 };
 ```
 
@@ -65,10 +64,9 @@ var DeploymentConfig = {
   forwards to the portal API (stripping the `/config` prefix). There is no
   compile-time service URL fallback. If it is set, it must be an origin/base
   URL reachable from the browser without a path suffix.
-* `googleMapsApiKey` is optional. Leave it empty or set it to a placeholder
-  value (`not-configured`, `replace-me`) when no key is available; the map panel
-  degrades gracefully instead of making requests with an invalid key. A real
-  key is only needed for the dashboard map.
+* The dashboard map uses Leaflet with OpenStreetMap tiles and requires no API
+  key. Tile requests go to `tile.openstreetmap.org` and are allowed by the
+  hosting stack's CSP.
 
 Tokens are stored in `localStorage` under `rms-portal-auth.*` keys and the
 short-lived PKCE/state/nonce values are kept in `sessionStorage`. Tokens are
@@ -96,13 +94,13 @@ infra/aws-poc/webui/smoke-test.ps1 -Profile rms-poc -Region ap-southeast-1
 Cognito settings and CloudFront callback URLs, and
 uploads the build with no-cache settings for `index.html` and
 `webui-config.js` and long cache lifetimes for hashed assets. See
-`infra/aws-poc/webui/README.md` for options, including `-GoogleMapsApiKey` and
-`-SkipBuild`. Use `teardown.ps1` to remove the stack.
+`infra/aws-poc/webui/README.md` for options, including `-SkipBuild`. Use
+`teardown.ps1` to remove the stack.
 
 The Vite development server listens on `http://localhost:3000` to match the
 portal app client's registered local callback URL. To run locally against a
-deployed portal, copy the portal stack outputs (and an optional Google Maps key)
-into `public/webui-config.js`, keep `apiBaseUrl` empty, and start the dev server
+deployed portal, copy the portal stack outputs into `public/webui-config.js`,
+keep `apiBaseUrl` empty, and start the dev server
 with the portal API origin so same-origin API calls are proxied (including
 stripping the `/config` prefix):
 
@@ -117,7 +115,7 @@ Use these local callback values:
 * `cognito.logoutUri`: `http://localhost:3000/`
 
 The corresponding URLs must be registered on the portal app client. Do not
-commit real user pool IDs, client IDs or API keys.
+commit real user pool IDs, client IDs or credentials.
 
 ## Contributing
 

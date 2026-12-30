@@ -94,7 +94,8 @@ export class AnalyticsPanel extends Component {
 
   render() {
     const { t, isPending, criticalAlertsChange, alertsPerDeviceId, topAlerts, error } = this.props;
-    const showOverlay = isPending && !criticalAlertsChange;
+    const hasCriticalAlertsChange = Number.isFinite(Number(criticalAlertsChange));
+    const showOverlay = isPending && !hasCriticalAlertsChange;
     return (
       <Panel>
         <PanelHeader>
@@ -116,7 +117,7 @@ export class AnalyticsPanel extends Component {
               {
                 !showOverlay &&
                   <div className="analytics-percentage-container">
-                    <div className="analytics-value">{ !isNaN(criticalAlertsChange) ? criticalAlertsChange : 0 }</div>
+                    <div className="analytics-value">{ hasCriticalAlertsChange ? criticalAlertsChange : 0 }</div>
                     <div className="analytics-percentage-sign">%</div>
                   </div>
               }

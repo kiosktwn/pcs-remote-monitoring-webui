@@ -26,7 +26,7 @@ export class Maintenance extends Component {
     super(props);
 
     this.state = {
-      timeInterval: 'PT1H',
+      timeInterval: 'P7D',
 
       alertsIsPending: true,
       alertEntities: {},
@@ -270,7 +270,8 @@ export class Maintenance extends Component {
               alertEntities={alertEntities}
               theme={theme}
               rulesEntities={rulesEntities}
-              deviceEntities={deviceEntities} />
+              deviceEntities={deviceEntities}
+              timeInterval={this.state.timeInterval} />
           } />
         <Route exact path={'/maintenance/job/:id'}
           render={(routeProps) =>

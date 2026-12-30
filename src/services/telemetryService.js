@@ -3,6 +3,7 @@
 import { stringify } from 'query-string';
 import Config from 'app.config';
 import { HttpClient } from './httpClient';
+import { getIntervalParams } from 'utilities';
 import {
   toActiveAlertsModel,
   toAlertForRuleModel,
@@ -83,6 +84,15 @@ export class TelemetryService {
     return TelemetryService.getTelemetryByMessages({
       from: 'NOW-PT15M',
       to: 'NOW',
+      order: 'desc',
+      devices
+    });
+  }
+
+  static getTelemetryByDeviceId(devices = [], timeInterval = 'P7D') {
+    const [ currentInterval ] = getIntervalParams(timeInterval);
+    return TelemetryService.getTelemetryByMessages({
+      ...currentInterval,
       order: 'desc',
       devices
     });

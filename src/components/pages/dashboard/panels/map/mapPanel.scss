@@ -54,7 +54,21 @@ $zoomBtnFont: 20px;
     cursor: pointer;
   }
 
-  #map { flex-grow: 1 }
+  #map { flex-grow: 1; }
+
+  .leaflet-container {
+    flex-grow: 1;
+    width: 100%;
+    min-height: 240px;
+    background: #dddddd;
+  }
+
+  .map-marker-icon {
+    background: transparent;
+    border: none;
+  }
+
+  .leaflet-popup-content { margin: 0; }
 
   @include themify($themes) {
     .zoom-btn {
@@ -74,6 +88,15 @@ $zoomBtnFont: 20px;
       &.nominal { background-color: themed('colorGridSelectedRowBorder'); }
       &.warning { background-color: themed('colorWarning'); }
       &.alert { background-color: themed('colorAlert'); }
+    }
+
+    .leaflet-popup-content-wrapper {
+      color: themed('colorDashboardMapPopupText');
+      background-color: themed('colorContentBackground');
+    }
+
+    .leaflet-popup-tip {
+      background-color: themed('colorContentBackground');
     }
   }
 }

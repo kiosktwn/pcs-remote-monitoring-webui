@@ -126,9 +126,9 @@
       "map": {
         "header": "Device locations",
         "runtimeError": "An error occurred while rendering the map",
-        "notConfiguredError": "Google Maps API key is not configured",
-        "loadError": "An error occurred while loading Google Maps",
-        "authError": "Google Maps authentication failed. Check the API key and enable the Maps JavaScript API."
+        "loadError": "An error occurred while loading the map",
+        "tileError": "Map tiles could not be loaded. Check your network connection and try again.",
+        "noLocations": "No devices with location data are available to display on the map."
       },
       "overview": {
         "header": "Device statistics",
