@@ -2,6 +2,8 @@
 
 import React, { Component } from 'react';
 import update from 'immutability-helper';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { AjaxError, Indicator } from 'components/shared';
 import {
   Panel,
@@ -9,29 +11,44 @@ import {
   PanelHeaderLabel,
   PanelContent,
   PanelOverlay,
-  PanelError
+  PanelError,
+  PanelMsg
 } from 'components/pages/dashboard/panel';
-import { loadGoogleMaps, onGoogleMapsAuthFailure } from 'services';
 import './mapPanel.css';
 
 const SEATTLE_CENTER = { lat: 47.6062, lng: -122.3320708 };
 const DEFAULT_MAP_ZOOM = 11;
-// Google Maps requires a Map ID for Advanced Markers. DEMO_MAP_ID is Google's
-// documented placeholder for development and testing; configure a real Map ID
-// before a production deployment.
-const DEMO_MAP_ID = 'DEMO_MAP_ID';
+const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-const deviceToMapPin = ({ id, properties, type }) => ({
-  properties: {
-    name: id,
-    address: properties.location || '',
-    type
-  },
-  position: {
-    lat: Number(properties.Latitude),
-    lng: Number(properties.Longitude)
-  }
-});
+const toCoordinate = value => {
+  if (value === undefined || value === null || value === '') return null;
+  const coordinate = Number(value);
+  return Number.isFinite(coordinate) ? coordinate : null;
+};
+
+const getDeviceCoordinates = properties => {
+  if (!properties) return null;
+  const lat = toCoordinate(
+    properties.Latitude !== undefined ? properties.Latitude : properties.latitude
+  );
+  const lng = toCoordinate(
+    properties.Longitude !== undefined ? properties.Longitude : properties.longitude
+  );
+  return lat === null || lng === null ? null : { lat, lng };
+};
+
+const deviceToMapPin = ({ id, properties, type }) => {
+  const coordinates = getDeviceCoordinates(properties) || { lat: 0, lng: 0 };
+  return {
+    properties: {
+      name: id,
+      address: properties.location || '',
+      type
+    },
+    position: coordinates
+  };
+};
 
 export class MapPanel extends Component {
   state = {
@@ -41,123 +58,106 @@ export class MapPanel extends Component {
 
   isUnmounted = false;
   map = null;
-  infoWindow = null;
+  tileLayer = null;
   markers = [];
-  unsubscribeAuthFailure = null;
 
   componentDidMount() {
     this.isUnmounted = false;
-    this.unsubscribeAuthFailure = onGoogleMapsAuthFailure(this.handleGoogleMapsAuthFailure);
-    if (this.props.googleMapsKey) {
-      this.loadMap(this.props.googleMapsKey);
+    try {
+      const mapReady = this.initializeMap();
+      this.setState({ mapReady, mapsError: null });
+      if (mapReady) {
+        this.calculatePins(this.props, true);
+      }
+    } catch (error) {
+      this.setState({ mapReady: false, mapsError: 'loadError' });
     }
-    this.calculatePins(this.props, true);
   }
 
   componentWillReceiveProps(nextProps) {
-    if (!this.map && nextProps.googleMapsKey && nextProps.googleMapsKey !== this.loadedMapKey) {
-      this.loadMap(nextProps.googleMapsKey);
-    }
     this.calculatePins(nextProps);
   }
 
   componentWillUnmount() {
     this.isUnmounted = true;
-    if (this.unsubscribeAuthFailure) {
-      this.unsubscribeAuthFailure();
-      this.unsubscribeAuthFailure = null;
-    }
     this.clearMarkers();
-    if (this.infoWindow && typeof this.infoWindow.close === 'function') {
-      this.infoWindow.close();
+    if (this.tileLayer && typeof this.tileLayer.remove === 'function') {
+      this.tileLayer.remove();
     }
+    if (this.map && typeof this.map.remove === 'function') {
+      this.map.remove();
+    }
+    this.tileLayer = null;
     this.map = null;
-    this.infoWindow = null;
   }
 
-  handleGoogleMapsAuthFailure = () => {
+  handleTileError = () => {
     if (!this.isUnmounted) {
-      this.setState({ mapsError: 'authError' });
+      this.setState({ mapsError: 'tileError' });
     }
   };
 
-  loadMap(apiKey) {
-    if (!apiKey || this.map || this.mapLoading) return;
-    this.loadedMapKey = apiKey;
-    this.mapLoading = true;
-    if (this.state.mapsError || this.state.mapReady) {
-      this.setState({ mapsError: null, mapReady: false });
+  handleTileLoad = () => {
+    if (!this.isUnmounted && this.state.mapsError === 'tileError') {
+      this.setState({ mapsError: null });
     }
-    loadGoogleMaps(apiKey)
-      .then(() => {
-        this.mapLoading = false;
-        if (this.isUnmounted) return;
-        const initialized = this.initializeMap();
-        this.setState({ mapReady: initialized });
-        this.calculatePins(this.props, true);
-      })
-      .catch(() => {
-        this.mapLoading = false;
-        if (this.isUnmounted) return;
-        this.setState({ mapsError: 'loadError' });
-      });
-  }
+  };
 
   initializeMap() {
     const mapElement = document.getElementById('map');
-    if (!mapElement || !window.google || !window.google.maps) return false;
-    const googleMaps = window.google.maps;
-    this.map = new googleMaps.Map(mapElement, {
-      center: { lat: SEATTLE_CENTER.lat, lng: SEATTLE_CENTER.lng },
+    if (!mapElement || !L || typeof L.map !== 'function') return false;
+    this.map = L.map(mapElement, {
+      center: [SEATTLE_CENTER.lat, SEATTLE_CENTER.lng],
       zoom: DEFAULT_MAP_ZOOM,
-      mapId: DEMO_MAP_ID,
-      fullscreenControl: false
+      zoomControl: false,
+      attributionControl: true
     });
-    this.infoWindow = new googleMaps.InfoWindow();
+    this.tileLayer = L.tileLayer(OSM_TILE_URL, {
+      attribution: OSM_ATTRIBUTION,
+      maxZoom: 19
+    });
+    if (this.tileLayer && typeof this.tileLayer.on === 'function') {
+      this.tileLayer.on('tileerror', this.handleTileError);
+      this.tileLayer.on('tileload', this.handleTileLoad);
+    }
+    if (this.tileLayer && typeof this.tileLayer.addTo === 'function') {
+      this.tileLayer.addTo(this.map);
+    }
     this.markers = [];
     return true;
   }
 
   createMarker(pin, classname) {
-    const googleMaps = window.google.maps;
-    const markerLibrary = googleMaps.marker || {};
-    const markerOptions = {
-      map: this.map,
-      position: pin.position,
-      title: pin.properties.name
-    };
-    let marker;
-    if (markerLibrary.AdvancedMarkerElement) {
-      const markerContent = document.createElement('div');
-      markerContent.className = `map-marker ${classname}`;
-      markerContent.title = pin.properties.name;
-      markerOptions.content = markerContent;
-      marker = new markerLibrary.AdvancedMarkerElement(markerOptions);
-    } else {
-      marker = new googleMaps.Marker(markerOptions);
-    }
-    marker.addListener('click', () => {
-      this.openDevicePopup(pin.properties, classname, pin.position, marker);
+    const markerElement = document.createElement('div');
+    markerElement.className = `map-marker ${classname}`;
+    markerElement.title = pin.properties.name;
+    const icon = L.divIcon({
+      className: 'map-marker-icon',
+      html: markerElement,
+      iconSize: [18, 18],
+      iconAnchor: [9, 9],
+      popupAnchor: [0, -9]
     });
+    const marker = L.marker([pin.position.lat, pin.position.lng], {
+      icon,
+      title: pin.properties.name
+    });
+    if (typeof marker.addTo === 'function') marker.addTo(this.map);
+    if (typeof marker.bindPopup === 'function') {
+      marker.bindPopup(this.buildDevicePopup(pin.properties, classname), {
+        className: 'device-map-popup'
+      });
+    }
     this.markers.push(marker);
     return marker;
   }
 
-  openDevicePopup(properties, classname, position, marker) {
-    if (!this.map || !this.infoWindow) return;
-    this.infoWindow.setContent(this.buildDevicePopup(properties, classname));
-    if (typeof this.infoWindow.setPosition === 'function') {
-      this.infoWindow.setPosition(position);
-    }
-    this.infoWindow.open({ map: this.map, anchor: marker });
-  }
-
   clearMarkers() {
     this.markers.forEach(marker => {
-      if (marker && typeof marker.setMap === 'function') {
-        marker.setMap(null);
-      } else if (marker) {
-        marker.map = null;
+      if (marker && typeof marker.remove === 'function') {
+        marker.remove();
+      } else if (marker && this.map && typeof this.map.removeLayer === 'function') {
+        this.map.removeLayer(marker);
       }
     });
     this.markers = [];
@@ -187,13 +187,16 @@ export class MapPanel extends Component {
     const deviceIds = Object.keys(devices);
     const prevDeviceIds = Object.keys(this.props.devices || {});
     const boundZoomToDevices = (deviceIds.length > 0 && prevDeviceIds.length === 0) ||
-      (props.googleMapsKey && !this.props.googleMapsKey) ||
-      (mounting && props.googleMapsKey && deviceIds.length > 0);
+      (mounting && deviceIds.length > 0);
 
     const geoLocatedDevices = this.extractGeoLocatedDevices(devices);
-    if (this.map && geoLocatedDevices.length > 0 && props.devicesInAlert) {
-      const { normal, warning, critical } = this.devicesToPins(geoLocatedDevices, props.devicesInAlert);
-      this.clearMarkers();
+    if (!this.map) return;
+    this.clearMarkers();
+    if (geoLocatedDevices.length > 0) {
+      const { normal, warning, critical } = this.devicesToPins(
+        geoLocatedDevices,
+        props.devicesInAlert || {}
+      );
       normal.forEach(pin => this.createMarker(pin, 'nominal'));
       warning.forEach(pin => this.createMarker(pin, 'warning'));
       critical.forEach(pin => this.createMarker(pin, 'alert'));
@@ -206,7 +209,7 @@ export class MapPanel extends Component {
   extractGeoLocatedDevices(devices) {
     return Object.keys(devices)
       .map(key => devices[key])
-      .filter(({ properties }) => properties && properties.Latitude && properties.Longitude);
+      .filter(device => getDeviceCoordinates(device && device.properties));
   }
 
   devicesToPins(devices, devicesInAlert) {
@@ -223,35 +226,43 @@ export class MapPanel extends Component {
   }
 
   zoomToPins(pins) {
-    if (!this.map || !pins || !pins.length || !window.google || !window.google.maps) return;
-    const bounds = new window.google.maps.LatLngBounds();
-    pins.forEach(pin => bounds.extend(pin.position));
-    this.map.fitBounds(bounds, 50);
+    if (!this.map || !pins || !pins.length) return;
+    const positions = pins.map(pin => [pin.position.lat, pin.position.lng]);
+    if (typeof this.map.fitBounds === 'function') {
+      this.map.fitBounds(positions, { padding: [50, 50] });
+    }
   }
 
   zoomIn = () => {
     if (!this.map) return;
-    const currZoom = this.map.getZoom();
-    this.map.setZoom(currZoom + 1);
+    if (typeof this.map.zoomIn === 'function') {
+      this.map.zoomIn();
+    } else {
+      this.map.setZoom(this.map.getZoom() + 1);
+    }
   };
 
   zoomOut = () => {
     if (!this.map) return;
-    const currZoom = this.map.getZoom();
-    this.map.setZoom(currZoom - 1);
+    if (typeof this.map.zoomOut === 'function') {
+      this.map.zoomOut();
+    } else {
+      this.map.setZoom(this.map.getZoom() - 1);
+    }
   };
 
   render() {
-    const { t, isPending, mapKeyIsPending, error, googleMapsKey } = this.props;
+    const { t, isPending, error, devices } = this.props;
     const { mapReady, mapsError } = this.state;
-    const missingKey = !mapKeyIsPending && !googleMapsKey;
-    const mapIsLoading = !!googleMapsKey && !missingKey && !mapReady && !mapsError;
-    const showOverlay = !error && !missingKey && (mapIsLoading || (isPending && mapKeyIsPending));
+    const showOverlay = !error && isPending && !mapReady;
+    const deviceCount = Object.keys(devices || {}).length;
+    const hasGeoLocatedDevices = this.extractGeoLocatedDevices(devices || {}).length > 0;
+    const noLocations = !error && !isPending && !mapsError && deviceCount > 0 && !hasGeoLocatedDevices;
     let mapErrorMessage;
-    if (mapsError === 'authError') {
-      mapErrorMessage = t('dashboard.panels.map.authError');
-    } else if (mapsError === 'loadError') {
+    if (mapsError === 'loadError') {
       mapErrorMessage = t('dashboard.panels.map.loadError');
+    } else if (mapsError === 'tileError') {
+      mapErrorMessage = t('dashboard.panels.map.tileError');
     }
 
     return (
@@ -266,9 +277,9 @@ export class MapPanel extends Component {
           <button className="zoom-btn zoom-out" onClick={this.zoomOut}>-</button>
         </PanelContent>
         {showOverlay && <PanelOverlay><Indicator /></PanelOverlay>}
-        {missingKey && <PanelError>{t('dashboard.panels.map.notConfiguredError')}</PanelError>}
         {error && <PanelError><AjaxError t={t} error={error} /></PanelError>}
-        {!error && !missingKey && mapErrorMessage && <PanelError>{mapErrorMessage}</PanelError>}
+        {!error && mapErrorMessage && <PanelError>{mapErrorMessage}</PanelError>}
+        {noLocations && <PanelMsg>{t('dashboard.panels.map.noLocations')}</PanelMsg>}
       </Panel>
     );
   }

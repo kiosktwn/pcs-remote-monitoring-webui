@@ -61,17 +61,22 @@ export class RuleDetails extends Component {
 
     this.subscriptions.push(
       this.restartTelemetry$
-        .distinctUntilChanged()
-        .filter(deviceIds => deviceIds)
-        .map(deviceIds => deviceIds.split(idDelimiter))
+        .distinctUntilChanged((prev, curr) =>
+          prev.deviceIds === curr.deviceIds && prev.timeInterval === curr.timeInterval
+        )
+        .filter(({ deviceIds }) => deviceIds)
+        .map(({ deviceIds, timeInterval }) => ({
+          deviceIds: deviceIds.split(idDelimiter),
+          timeInterval
+        }))
         .do(() => this.setState({ telemetry: {}, telemetryIsPending: false }))
-        .switchMap(deviceIds =>
-          TelemetryService.getTelemetryByDeviceIdP15M(deviceIds)
+        .switchMap(({ deviceIds, timeInterval }) =>
+          TelemetryService.getTelemetryByDeviceId(deviceIds, timeInterval)
             .merge(
               this.telemetryRefresh$ // Previous request complete
                 .delay(Config.telemetryRefreshInterval) // Wait to refresh
                 .do(onPendingStart)
-                .flatMap(_ => TelemetryService.getTelemetryByDeviceIdP1M(deviceIds))
+                .flatMap(_ => TelemetryService.getTelemetryByDeviceId(deviceIds, timeInterval))
             )
             .flatMap(transformTelemetryResponse(() => this.state.telemetry))
             .map(telemetry => ({ telemetry, telemetryIsPending: false }))
@@ -98,7 +103,8 @@ export class RuleDetails extends Component {
       alertEntities,
       deviceEntities,
       match,
-      rulesEntities
+      rulesEntities,
+      timeInterval
     } = nextProps;
     const selectedId = match.params.id;
     const selectedRule = rulesEntities[selectedId];
@@ -124,7 +130,10 @@ export class RuleDetails extends Component {
         selectedAlert,
         selectedRule
       },
-      () => this.restartTelemetry$.next(deviceIdString)
+      () => this.restartTelemetry$.next({
+        deviceIds: deviceIdString,
+        timeInterval: timeInterval || 'P7D'
+      })
     );
   }
 

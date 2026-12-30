@@ -34,7 +34,7 @@ export class OverviewPanel extends Component {
       offlineDeviceCount
     } = this.props;
     const deviceDataloaded = isDef(onlineDeviceCount) && isDef(offlineDeviceCount);
-    const showOverlay = isPending && (!openCriticalCount || !openWarningCount || !deviceDataloaded);
+    const showOverlay = isPending && (!isDef(openCriticalCount) || !isDef(openWarningCount) || !deviceDataloaded);
     const total =
       deviceDataloaded
         ? onlineDeviceCount + offlineDeviceCount

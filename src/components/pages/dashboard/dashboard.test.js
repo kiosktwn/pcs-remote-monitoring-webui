@@ -9,9 +9,6 @@ describe('Dashboard Component', () => {
   it('Renders without crashing', () => {
 
     const fakeProps = {
-      googleMapsKey: '',
-      googleMapsKeyError: undefined,
-      googleMapsKeyIsPending: false,
       devices: {},
       devicesError: undefined,
       devicesIsPending: false,

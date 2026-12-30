@@ -3,21 +3,23 @@
 import React from 'react';
 import { vi } from 'vitest';
 import { shallow } from 'enzyme';
+import L from 'leaflet';
 import { AjaxError } from 'components/shared';
-import { PanelError } from 'components/pages/dashboard/panel';
-import { loadGoogleMaps, onGoogleMapsAuthFailure } from 'services';
+import { PanelError, PanelMsg } from 'components/pages/dashboard/panel';
 import { MapPanel } from './mapPanel';
 
-vi.mock('services', () => ({
-  loadGoogleMaps: vi.fn(() => Promise.resolve()),
-  onGoogleMapsAuthFailure: vi.fn(() => vi.fn())
+vi.mock('leaflet', () => ({
+  default: {
+    map: vi.fn(),
+    tileLayer: vi.fn(),
+    marker: vi.fn(),
+    divIcon: vi.fn(options => options)
+  }
 }));
 
 const createProps = (overrides = {}) => ({
-  googleMapsKey: '',
   devices: {},
   devicesInAlert: {},
-  mapKeyIsPending: false,
   isPending: false,
   error: undefined,
   t: key => key,
@@ -25,44 +27,90 @@ const createProps = (overrides = {}) => ({
 });
 
 describe('MapPanel Component', () => {
+  let mapContainer;
+  let map;
+  let tileLayer;
+  let markers;
+
   beforeEach(() => {
-    loadGoogleMaps.mockClear();
-    onGoogleMapsAuthFailure.mockClear();
-    delete window.google;
+    mapContainer = document.createElement('div');
+    mapContainer.id = 'map';
+    document.body.appendChild(mapContainer);
+    markers = [];
+    map = {
+      fitBounds: vi.fn(),
+      zoomIn: vi.fn(),
+      zoomOut: vi.fn(),
+      remove: vi.fn(),
+      removeLayer: vi.fn(),
+      getZoom: vi.fn(() => 11),
+      setZoom: vi.fn()
+    };
+    tileLayer = {
+      on: vi.fn(),
+      addTo: vi.fn(),
+      remove: vi.fn()
+    };
+    L.map.mockReturnValue(map);
+    L.tileLayer.mockReturnValue(tileLayer);
+    L.divIcon.mockImplementation(options => options);
+    L.marker.mockImplementation((latlng, options) => {
+      const marker = {
+        latlng,
+        options,
+        addTo: vi.fn(() => marker),
+        bindPopup: vi.fn(() => marker),
+        remove: vi.fn()
+      };
+      markers.push(marker);
+      return marker;
+    });
   });
 
   afterEach(() => {
-    delete window.google;
+    mapContainer.remove();
+    vi.clearAllMocks();
   });
 
-  it('shows a not-configured message when the API key is missing', () => {
-    const wrapper = shallow(<MapPanel {...createProps()} />);
-    expect(wrapper.find(PanelError).prop('children')).toBe('dashboard.panels.map.notConfiguredError');
-    expect(loadGoogleMaps).not.toHaveBeenCalled();
+  it('initializes a free OpenStreetMap tile layer without an API key', () => {
+    shallow(<MapPanel {...createProps()} />);
+
+    expect(L.map).toHaveBeenCalledWith(mapContainer, expect.objectContaining({
+      zoom: 11,
+      zoomControl: false,
+      attributionControl: true
+    }));
+    expect(L.tileLayer).toHaveBeenCalledWith(
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      expect.objectContaining({
+        attribution: expect.stringContaining('OpenStreetMap'),
+        maxZoom: 19
+      })
+    );
+    expect(tileLayer.on).toHaveBeenCalledWith('tileerror', expect.any(Function));
+    expect(tileLayer.on).toHaveBeenCalledWith('tileload', expect.any(Function));
+    expect(tileLayer.addTo).toHaveBeenCalledWith(map);
   });
 
   it('shows the supplied Ajax error before a map error', () => {
     const error = { message: 'failed' };
-    const wrapper = shallow(<MapPanel {...createProps({ googleMapsKey: 'key', error })} />);
+    const wrapper = shallow(<MapPanel {...createProps({ error })} />);
+    wrapper.instance().setState({ mapsError: 'loadError' });
+    wrapper.update();
+
     expect(wrapper.find(PanelError).find(AjaxError).prop('error')).toBe(error);
+    expect(wrapper.find(PanelError).prop('children')).not.toBe('dashboard.panels.map.loadError');
   });
 
-  it('renders load and authentication errors', () => {
-    const wrapper = shallow(<MapPanel {...createProps({ googleMapsKey: 'key' })} />);
+  it('renders load and tile errors', () => {
+    const wrapper = shallow(<MapPanel {...createProps()} />);
     wrapper.instance().setState({ mapsError: 'loadError' });
     wrapper.update();
     expect(wrapper.find(PanelError).prop('children')).toBe('dashboard.panels.map.loadError');
 
-    wrapper.instance().setState({ mapsError: 'authError' });
+    wrapper.instance().setState({ mapsError: 'tileError' });
     wrapper.update();
-    expect(wrapper.find(PanelError).prop('children')).toBe('dashboard.panels.map.authError');
-  });
-
-  it('loads Google Maps once when a key becomes available', () => {
-    const wrapper = shallow(<MapPanel {...createProps({ googleMapsKey: 'key' })} />);
-    expect(loadGoogleMaps).toHaveBeenCalledWith('key');
-    wrapper.setProps({ googleMapsKey: 'key', devices: { device1: {} } });
-    expect(loadGoogleMaps).toHaveBeenCalledTimes(1);
+    expect(wrapper.find(PanelError).prop('children')).toBe('dashboard.panels.map.tileError');
   });
 
   it('builds popup content safely for each severity', () => {
@@ -78,55 +126,56 @@ describe('MapPanel Component', () => {
     expect(popup.querySelector('.popup-device-name').innerHTML).toContain('&lt;img');
   });
 
-  it('creates Advanced Markers and opens an InfoWindow on click', () => {
-    const addListener = vi.fn();
-    class AdvancedMarkerElement {
-      constructor(options) {
-        this.options = options;
-        this.addListener = addListener;
+  it('creates Leaflet markers with safe popup DOM and severity classes', () => {
+    const devices = {
+      normalDevice: {
+        id: 'normalDevice',
+        type: 'chiller',
+        properties: { Latitude: 1, Longitude: 2 }
+      },
+      warningDevice: {
+        id: 'warningDevice',
+        type: 'elevator',
+        properties: { latitude: 3, longitude: 4 }
+      },
+      criticalDevice: {
+        id: 'criticalDevice',
+        type: 'engine',
+        properties: { Latitude: 0, Longitude: 0 }
       }
-      setMap = vi.fn();
-    }
-    window.google = { maps: { marker: { AdvancedMarkerElement } } };
-
-    const wrapper = shallow(<MapPanel {...createProps()} />);
-    const instance = wrapper.instance();
-    const map = {};
-    const infoWindow = {
-      setContent: vi.fn(),
-      setPosition: vi.fn(),
-      open: vi.fn()
     };
-    instance.map = map;
-    instance.infoWindow = infoWindow;
-
-    const pin = {
-      properties: { name: 'device1', address: '', type: 'chiller' },
-      position: { lat: 1, lng: 2 }
+    const devicesInAlert = {
+      warningDevice: { severity: 'warning' },
+      criticalDevice: { severity: 'critical' }
     };
-    const marker = instance.createMarker(pin, 'alert');
+    const wrapper = shallow(<MapPanel {...createProps({ devices, devicesInAlert })} />);
 
-    expect(marker.options.map).toBe(map);
-    expect(marker.options.position).toEqual(pin.position);
-    expect(marker.options.content.className).toBe('map-marker alert');
-    expect(marker.options.content.title).toBe('device1');
-    expect(addListener).toHaveBeenCalledWith('click', expect.any(Function));
+    expect(markers).toHaveLength(3);
+    expect(markers.map(marker => marker.latlng)).toEqual([[1, 2], [3, 4], [0, 0]]);
+    const criticalMarker = markers[2];
+    expect(criticalMarker.options.icon.html.className).toBe('map-marker alert');
+    expect(criticalMarker.options.icon.html.title).toBe('criticalDevice');
+    expect(criticalMarker.options.title).toBe('criticalDevice');
+    expect(criticalMarker.bindPopup).toHaveBeenCalledWith(
+      expect.any(HTMLElement),
+      { className: 'device-map-popup' }
+    );
+    const popup = criticalMarker.bindPopup.mock.calls[0][0];
+    expect(popup.querySelector('.popup-type').textContent).toBe('engine');
+    expect(popup.querySelector('.popup-device-name').textContent).toBe('criticalDevice');
+    expect(map.fitBounds).toHaveBeenCalledWith([[1, 2], [3, 4], [0, 0]], { padding: [50, 50] });
 
-    addListener.mock.calls[0][1]();
-    expect(infoWindow.setContent).toHaveBeenCalled();
-    expect(infoWindow.setPosition).toHaveBeenCalledWith(pin.position);
-    expect(infoWindow.open).toHaveBeenCalledWith({ map, anchor: marker });
-
-    instance.clearMarkers();
-    expect(marker.setMap).toHaveBeenCalledWith(null);
+    wrapper.setProps({ devices: { empty: { id: 'empty', properties: {} } }, devicesInAlert: {} });
+    expect(markers.every(marker => marker.remove.mock.calls.length === 1)).toBe(true);
   });
 
-  it('groups geo-located devices by alert severity', () => {
+  it('groups geo-located devices by alert severity and accepts zero coordinates', () => {
     const wrapper = shallow(<MapPanel {...createProps()} />);
-    const pins = wrapper.instance().devicesToPins(
+    const instance = wrapper.instance();
+    const pins = instance.devicesToPins(
       [
-        { id: 'normal-device', type: 'type', properties: { Latitude: 1, Longitude: 2 } },
-        { id: 'warning-device', type: 'type', properties: { Latitude: 3, Longitude: 4 } },
+        { id: 'normal-device', type: 'type', properties: { Latitude: 0, Longitude: 0 } },
+        { id: 'warning-device', type: 'type', properties: { latitude: 3, longitude: 4 } },
         { id: 'critical-device', type: 'type', properties: { Latitude: 5, Longitude: 6 } }
       ],
       {
@@ -136,26 +185,42 @@ describe('MapPanel Component', () => {
     );
 
     expect(pins.normal).toHaveLength(1);
+    expect(pins.normal[0].position).toEqual({ lat: 0, lng: 0 });
     expect(pins.warning).toHaveLength(1);
-    expect(pins.critical).toHaveLength(1);
     expect(pins.warning[0].position).toEqual({ lat: 3, lng: 4 });
+    expect(pins.critical).toHaveLength(1);
+    expect(instance.extractGeoLocatedDevices({
+      missing: { id: 'missing', properties: {} },
+      invalid: { id: 'invalid', properties: { Latitude: '', Longitude: 2 } },
+      valid: { id: 'valid', properties: { Latitude: 0, Longitude: 0 } }
+    })).toHaveLength(1);
+  });
+
+  it('shows a hint when devices have no location data', () => {
+    const wrapper = shallow(<MapPanel {...createProps({
+      devices: { device1: { id: 'device1', properties: {} } }
+    })} />);
+    expect(wrapper.find(PanelMsg).prop('children')).toBe('dashboard.panels.map.noLocations');
+
+    wrapper.setProps({ isPending: true });
+    expect(wrapper.find(PanelMsg)).toHaveLength(0);
   });
 
   it('zooms in and out and cleans up on unmount', () => {
-    const unsubscribe = vi.fn();
-    onGoogleMapsAuthFailure.mockReturnValue(unsubscribe);
-    const wrapper = shallow(<MapPanel {...createProps()} />);
-    const instance = wrapper.instance();
-    instance.map = {
-      getZoom: vi.fn(() => 11),
-      setZoom: vi.fn()
+    const devices = {
+      device1: { id: 'device1', type: 'chiller', properties: { Latitude: 1, Longitude: 2 } }
     };
+    const wrapper = shallow(<MapPanel {...createProps({ devices })} />);
+    const instance = wrapper.instance();
     instance.zoomIn();
     instance.zoomOut();
-    expect(instance.map.setZoom.mock.calls).toEqual([[12], [10]]);
+    expect(map.zoomIn).toHaveBeenCalledTimes(1);
+    expect(map.zoomOut).toHaveBeenCalledTimes(1);
 
     wrapper.unmount();
-    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    expect(markers[0].remove).toHaveBeenCalledTimes(1);
+    expect(tileLayer.remove).toHaveBeenCalledTimes(1);
+    expect(map.remove).toHaveBeenCalledTimes(1);
     expect(instance.map).toBeNull();
   });
 });

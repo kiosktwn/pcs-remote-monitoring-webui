@@ -26,7 +26,7 @@ import { ContextMenu, PageContent, RefreshBar } from 'components/shared';
 import './dashboard.css';
 
 const initialState = {
-  timeInterval: 'PT1H',
+  timeInterval: 'P7D',
 
   // Telemetry data
   telemetry: {},
@@ -37,7 +37,7 @@ const initialState = {
   currentActiveAlerts: [],
   topAlerts: [],
   alertsPerDeviceId: {},
-  criticalAlertsChange: 0,
+  criticalAlertsChange: undefined,
   analyticsIsPending: true,
   analyticsError: null,
 
@@ -75,12 +75,12 @@ export class Dashboard extends Component {
     // Telemetry stream - START
     const onPendingStart = () => this.setState({ telemetryIsPending: true });
 
-    const getTelemetryStream = ({ deviceIds = [] }) => TelemetryService.getTelemetryByDeviceIdP15M(deviceIds)
+    const getTelemetryStream = ({ deviceIds = [], timeInterval }) => TelemetryService.getTelemetryByDeviceId(deviceIds, timeInterval)
       .merge(
         this.telemetryRefresh$ // Previous request complete
           .delay(Config.telemetryRefreshInterval) // Wait to refresh
           .do(onPendingStart)
-          .flatMap(_ => TelemetryService.getTelemetryByDeviceIdP1M(deviceIds))
+          .flatMap(_ => TelemetryService.getTelemetryByDeviceId(deviceIds, timeInterval))
       )
       .flatMap(transformTelemetryResponse(() => this.state.telemetry))
       .map(telemetry => ({ telemetry, telemetryIsPending: false })) // Stream emits new state
@@ -144,7 +144,9 @@ export class Dashboard extends Component {
             (cnt, { severity }) => severity === Config.ruleSeverity.critical ? cnt + 1 : cnt,
             0
           );
-          const criticalAlertsChange = ((currentCriticalAlerts - previousCriticalAlerts) / currentCriticalAlerts * 100).toFixed(2);
+          const criticalAlertsChange = currentCriticalAlerts === 0
+            ? (previousCriticalAlerts === 0 ? '0.00' : '-100.00')
+            : ((currentCriticalAlerts - previousCriticalAlerts) / currentCriticalAlerts * 100).toFixed(2);
           // ================== Critical Alerts Count - END
 
           // ================== Top Alerts - START
@@ -278,10 +280,6 @@ export class Dashboard extends Component {
     const {
       theme,
 
-      googleMapsKey,
-      googleMapsKeyError,
-      googleMapsKeyIsPending,
-
       devices,
       devicesError,
       devicesIsPending,
@@ -377,12 +375,10 @@ export class Dashboard extends Component {
           <Cell className="col-5">
             <PanelErrorBoundary msg={t('dashboard.panels.map.runtimeError')}>
               <MapPanel
-                googleMapsKey={googleMapsKey}
                 devices={devices}
                 devicesInAlert={devicesInAlert}
-                mapKeyIsPending={googleMapsKeyIsPending}
                 isPending={devicesIsPending || analyticsIsPending}
-                error={googleMapsKeyError || devicesError || analyticsError}
+                error={devicesError || analyticsError}
                 t={t} />
             </PanelErrorBoundary>
           </Cell>

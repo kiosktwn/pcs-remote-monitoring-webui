@@ -7,6 +7,7 @@ import { DEFAULT_TIME_FORMAT } from 'components/shared/pcsGrid/pcsGridConfig';
 
 import Config from 'app.config';
 import { TelemetryService } from 'services';
+import { getIntervalParams } from 'utilities';
 import { DeviceIcon } from './deviceIcon';
 import { RulesGrid, rulesColumnDefs } from 'components/pages/rules/rulesGrid';
 import {
@@ -88,12 +89,12 @@ export class DeviceDetails extends Component {
       this.resetTelemetry$
         .do(_ => this.setState({ telemetry: {} }))
         .switchMap(deviceId =>
-          TelemetryService.getTelemetryByDeviceIdP15M([deviceId])
+          TelemetryService.getTelemetryByDeviceId([deviceId], 'P7D')
             .merge(
               this.telemetryRefresh$ // Previous request complete
                 .delay(refreshInterval || Config.dashboardRefreshInterval) // Wait to refresh
                 .do(onPendingStart)
-                .flatMap(_ => TelemetryService.getTelemetryByDeviceIdP1M([deviceId]))
+                .flatMap(_ => TelemetryService.getTelemetryByDeviceId([deviceId], 'P7D'))
             )
             .flatMap(messages =>
               transformTelemetryResponse(() => this.state.telemetry)(messages)
@@ -145,8 +146,10 @@ export class DeviceDetails extends Component {
 
   fetchAlerts = (deviceId) => {
     this.setState({ isAlertsPending: true });
+    const [ currentInterval ] = getIntervalParams('P7D');
 
     this.alertSubscription = TelemetryService.getAlerts({
+      ...currentInterval,
       limit: 5,
       order: "desc",
       devices: deviceId

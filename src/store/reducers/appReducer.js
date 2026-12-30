@@ -29,7 +29,6 @@ export const epics = createEpicScenario({
   initializeApp: {
     type: 'APP_INITIALIZE',
     epic: () => [
-      epics.actions.fetchGoogleMapsKey(),
       epics.actions.fetchDeviceGroups(),
       epics.actions.fetchLogo()
     ]
@@ -49,15 +48,6 @@ export const epics = createEpicScenario({
             actions.push(toActionCreator(redux.actions.updateActiveDeviceGroup, fromAction)(deviceGroups[0].id));
           return actions;
         })
-        .catch(handleError(fromAction))
-  },
-
-  /** Get the Google Maps API key for the account */
-  fetchGoogleMapsKey: {
-    type: 'APP_GOOGLE_MAPS_KEY_FETCH',
-    epic: fromAction =>
-      ConfigService.getGoogleMapsKey()
-        .map(toActionCreator(redux.actions.updateGoogleMapsKeyGroup, fromAction))
         .catch(handleError(fromAction))
   },
 
@@ -108,7 +98,6 @@ const initialState = {
   logo: svgs.contoso,
   name: 'companyName',
   isDefaultLogo: true,
-  googleMapsKey: '',
   deviceGroupFlyoutIsOpen: false
 };
 
@@ -130,11 +119,6 @@ const insertDeviceGroupReducer = (state, { payload }) => {
     deviceGroups: { $merge: deviceGroups }
   });
 };
-
-const updateGoogleMapsKeyReducer = (state, { payload, fromAction }) => update(state, {
-  googleMapsKey: { $set: payload },
-  ...setPending(fromAction.type, false)
-});
 
 const updateActiveDeviceGroupsReducer = (state, { payload }) => update(state,
   { activeDeviceGroupId: { $set: payload } }
@@ -159,7 +143,6 @@ const setDeviceGroupFlyoutReducer = (state, { payload }) => update(state, {
 const fetchableTypes = [
   epics.actionTypes.fetchDeviceGroups,
   epics.actionTypes.fetchDeviceGroupFilters,
-  epics.actionTypes.fetchGoogleMapsKey,
   epics.actionTypes.updateLogo,
   epics.actionTypes.fetchLogo
 ];
@@ -168,7 +151,6 @@ export const redux = createReducerScenario({
   updateDeviceGroups: { type: 'APP_DEVICE_GROUP_UPDATE', reducer: updateDeviceGroupsReducer },
   deleteDeviceGroup: { type: 'APP_DEVICE_GROUP_DELETE', reducer: deleteDeviceGroupReducer },
   insertDeviceGroup: { type: 'APP_DEVICE_GROUP_INSERT', reducer: insertDeviceGroupReducer },
-  updateGoogleMapsKeyGroup: { type: 'APP_GOOGLE_MAPS_KEY_UPDATE', reducer: updateGoogleMapsKeyReducer },
   updateActiveDeviceGroup: { type: 'APP_ACTIVE_DEVICE_GROUP_UPDATE', reducer: updateActiveDeviceGroupsReducer },
   changeTheme: { type: 'APP_CHANGE_THEME', reducer: updateThemeReducer },
   registerError: { type: 'APP_REDUCER_ERROR', reducer: errorReducer },
@@ -186,16 +168,11 @@ export const getVersion = state => getAppReducer(state).version;
 export const getTheme = state => getAppReducer(state).theme;
 export const getDeviceGroupEntities = state => getAppReducer(state).deviceGroups;
 export const getActiveDeviceGroupId = state => getAppReducer(state).activeDeviceGroupId;
-export const getGoogleMapsKey = state => getAppReducer(state).googleMapsKey;
 export const getDeviceGroupFlyoutStatus = state => getAppReducer(state).deviceGroupFlyoutIsOpen;
 export const getDeviceGroupsError = state =>
   getError(getAppReducer(state), epics.actionTypes.fetchDeviceGroups);
 export const getDeviceGroupsPendingStatus = state =>
   getPending(getAppReducer(state), epics.actionTypes.fetchDeviceGroups);
-export const getGoogleMapsKeyError = state =>
-  getError(getAppReducer(state), epics.actionTypes.fetchGoogleMapsKey);
-export const getGoogleMapsKeyPendingStatus = state =>
-  getPending(getAppReducer(state), epics.actionTypes.fetchGoogleMapsKey);
 export const getDeviceGroups = createSelector(
   getDeviceGroupEntities,
   deviceGroups => Object.keys(deviceGroups).map(id => deviceGroups[id])
