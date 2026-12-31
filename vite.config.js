@@ -92,6 +92,7 @@ export default defineConfig({
           '/auth': { target: localApiOrigin, changeOrigin: true },
           '/iothubmanager': { target: localApiOrigin, changeOrigin: true },
           '/telemetry': { target: localApiOrigin, changeOrigin: true },
+          '/power': { target: localApiOrigin, changeOrigin: true },
           '/config': {
             target: localApiOrigin,
             changeOrigin: true,
