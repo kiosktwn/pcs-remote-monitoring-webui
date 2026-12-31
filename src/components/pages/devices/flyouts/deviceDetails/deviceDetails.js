@@ -9,6 +9,7 @@ import Config from 'app.config';
 import { TelemetryService } from 'services';
 import { getIntervalParams } from 'utilities';
 import { DeviceIcon } from './deviceIcon';
+import { OpenBmcPowerControl } from './openBmcPowerControl';
 import { RulesGrid, rulesColumnDefs } from 'components/pages/rules/rulesGrid';
 import {
   copyToClipboard,
@@ -124,8 +125,10 @@ export class DeviceDetails extends Component {
   }
 
   componentWillUnmount() {
-    this.alertSubscription.unsubscribe();
-    this.telemetrySubscription.unsubscribe();
+    if (this.alertSubscription) this.alertSubscription.unsubscribe();
+    if (this.telemetrySubscription) this.telemetrySubscription.unsubscribe();
+    this.resetTelemetry$.complete();
+    this.telemetryRefresh$.complete();
   }
 
   copyDevicePropertiesToClipboard = () => {
@@ -145,6 +148,10 @@ export class DeviceDetails extends Component {
     }));
 
   fetchAlerts = (deviceId) => {
+    if (this.alertSubscription) {
+      this.alertSubscription.unsubscribe();
+      this.alertSubscription = undefined;
+    }
     this.setState({ isAlertsPending: true });
     const [ currentInterval ] = getIntervalParams('P7D');
 
@@ -173,6 +180,7 @@ export class DeviceDetails extends Component {
     };
     const tags = Object.entries(device.tags || {});
     const properties = Object.entries(device.properties || {});
+    const isOpenBmc = String(device.type || '').toLowerCase() === 'openbmc';
 
     return (
       <Flyout.Container>
@@ -202,6 +210,8 @@ export class DeviceDetails extends Component {
               </Grid>
 
               {(!this.state.isAlertsPending && this.state.alerts && (this.state.alerts.length > 0)) && <RulesGrid {...rulesGridProps} />}
+
+              {isOpenBmc && <OpenBmcPowerControl deviceId={device.id} t={t} />}
 
               <Section.Container>
                 <Section.Header>{t('devices.flyouts.details.telemetry.title')}</Section.Header>

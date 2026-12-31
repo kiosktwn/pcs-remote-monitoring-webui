@@ -16,7 +16,8 @@ const Config = {
   serviceUrls: {
     config: `${baseUrl}/config/v1/`,
     iotHubManager: `${baseUrl}/iothubmanager/v1/`,
-    telemetry: `${baseUrl}/telemetry/v1/`
+    telemetry: `${baseUrl}/telemetry/v1/`,
+    power: `${baseUrl}/power/v1/`
   },
   // Constants
   defaultAjaxTimeout: 20000, // 20s

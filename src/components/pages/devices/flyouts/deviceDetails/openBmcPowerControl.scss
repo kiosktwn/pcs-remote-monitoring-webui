@@ -1,0 +1,95 @@
+// Copyright (c) Microsoft. All rights reserved.
+
+@import 'src/styles/mixins';
+@import 'src/styles/themes';
+
+.openbmc-power-control {
+  @include rem-fallback(padding, 4px, 0px, 12px, 8px);
+
+  .power-toolbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+
+    .section-desc {
+      flex: 1;
+      @include rem-fallback(margin, 0px, 12px, 0px, 0px);
+    }
+  }
+
+  .power-refresh-btn {
+    @include rem-fallback(font-size, 12px);
+  }
+
+  .power-state {
+    @include rem-fallback(margin, 4px, 0px, 8px, 0px);
+  }
+
+  .power-state-row,
+  .power-command-row {
+    display: flex;
+    @include rem-fallback(padding, 4px, 0px);
+  }
+
+  .power-label {
+    @include rem-fallback(width, 130px);
+    flex-shrink: 0;
+  }
+
+  .power-value {
+    font-family: $fontSelawikBold;
+  }
+
+  .power-actions {
+    display: flex;
+    @include rem-fallback(margin, 10px, 0px, 0px, 0px);
+
+    .btn {
+      @include rem-fallback(margin-right, 10px);
+    }
+  }
+
+  .power-confirm-text {
+    @include rem-fallback(padding, 8px, 0px, 4px, 0px);
+  }
+
+  .power-offline-hint,
+  .power-no-command,
+  .power-loading,
+  .power-submitting {
+    @include rem-fallback(font-size, 12px);
+    @include rem-fallback(padding, 6px, 0px);
+  }
+
+  .power-command {
+    @include rem-fallback(margin-top, 12px);
+    @include rem-fallback(padding-top, 8px);
+    border-top: 1px solid transparent;
+  }
+
+  .power-command-message {
+    @include rem-fallback(font-size, 12px);
+    @include rem-fallback(padding-top, 2px);
+  }
+
+  @include themify($themes) {
+    .power-label,
+    .power-offline-hint,
+    .power-no-command,
+    .power-loading,
+    .power-submitting,
+    .power-command-message {
+      color: themed('colorContentTextDim');
+    }
+
+    .power-online { color: themed('colorContentText'); }
+    .power-offline,
+    .power-status-failed { color: themed('colorAlert'); }
+    .power-status-active { color: themed('colorContentText'); }
+    .power-status-completed { color: themed('colorContentText'); }
+
+    .power-command {
+      border-top-color: themed('colorContentTextDim');
+    }
+  }
+}
